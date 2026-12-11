@@ -111,7 +111,7 @@ Vitest 5 (requires Node 22+). Bumped to `@types/node@^24` to match the Node 24 r
 | Item | Status |
 | --- | --- |
 | Local repository | **initialised**, branch `main` |
-| Commits | see final message |
+| Commits | `2157069` — `chore: Phase 0 scaffold, docs and Adaption probe` (17 files) |
 | Secrets in tree | none — no key exists locally yet |
 | `.env.local` tracked? | **no**, correctly ignored |
 | GitHub remote | **not configured** |
@@ -207,6 +207,21 @@ in the repository.
 2. **Decide on the OneDrive move** (strongly recommended before Phase 1).
 3. **Create the private GitHub repo** and give me the URL.
 4. On approval: **Phase 1** — design system, layout, dashboard, navigation.
+
+---
+
+## 8b. Verification evidence
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Dependencies install | `npm install --no-audit --no-fund` | **exit 0** — `added 28 packages, and changed 21 packages in 7m` |
+| Type-check + production build | `npm run build` | **exit 0** — "Compiled successfully in 2.2s", "Finished TypeScript in 25.3s", routes `/` and `/_not-found` prerendered |
+| Lint | `npm run lint` | **exit 0** — no findings |
+| Probe guard (no key) | `node scripts/probe-adaption.mjs` | correctly refused: `FAILED ADAPTION_API_KEY is not set.` |
+| Secret scan | regex over the tree for `sk-`, `ghp_`, `github_pat_`, `AKIA`, private-key headers | **no matches** |
+| Ignore rules | `git status` | `.env.local`, `node_modules/`, `.next/`, `.oxcode-memory/` all absent |
+
+The 7-minute install for 28 packages is the OneDrive penalty, not a package-size issue.
 
 ---
 
