@@ -1,0 +1,19 @@
+# Normalise line endings so Windows/macOS/Linux contributors agree.
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF if any are ever added.
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+
+# Lockfile: generated, but must stay consistent across machines
+package-lock.json text eol=lf
