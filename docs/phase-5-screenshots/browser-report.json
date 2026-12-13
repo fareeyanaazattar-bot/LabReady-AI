@@ -1,0 +1,223 @@
+{
+  "base": "http://localhost:3106",
+  "ranAt": "2026-12-12T22:21:30.855Z",
+  "rows": [
+    {
+      "area": "environment",
+      "name": "real browser",
+      "status": "INFO",
+      "detail": "Chrome 158.0.8127.108 via playwright-core (headless)"
+    },
+    {
+      "area": "routes",
+      "name": "/circuit loads",
+      "status": "PASS",
+      "detail": "HTTP 200, h1 \"Circuits, explained\", no console errors, overflow 0px, CLS 0.0000"
+    },
+    {
+      "area": "routes",
+      "name": "/circuit/series-circuit loads",
+      "status": "PASS",
+      "detail": "HTTP 200, h1 \"Simple DC Series Circuit\", no console errors, overflow 0px, CLS 0.0000"
+    },
+    {
+      "area": "routes",
+      "name": "/circuit/parallel-circuit loads",
+      "status": "PASS",
+      "detail": "HTTP 200, h1 \"DC Parallel Circuit\", no console errors, overflow 0px, CLS 0.0000"
+    },
+    {
+      "area": "routes",
+      "name": "/circuit/low-pass-filter loads",
+      "status": "PASS",
+      "detail": "HTTP 200, h1 \"RC Low-Pass Filter\", no console errors, overflow 0px, CLS 0.0000"
+    },
+    {
+      "area": "routes",
+      "name": "/circuit/zener-regulator loads",
+      "status": "PASS",
+      "detail": "HTTP 200, h1 \"Zener Diode Voltage Regulator\", no console errors, overflow 0px, CLS 0.0000"
+    },
+    {
+      "area": "routes",
+      "name": "/circuit/bridge-rectifier loads",
+      "status": "PASS",
+      "detail": "HTTP 200, h1 \"Full-Wave Bridge Rectifier\", no console errors, overflow 0px, CLS 0.0000"
+    },
+    {
+      "area": "routes",
+      "name": "/experiments/rectifiers loads",
+      "status": "PASS",
+      "detail": "HTTP 200, h1 \"Half-Wave and Full-Wave Rectifiers\", no console errors, overflow 0px, CLS 0.0000"
+    },
+    {
+      "area": "selection",
+      "name": "library lists every circuit and a click opens one",
+      "status": "FAIL",
+      "detail": "opened circuit has no visualisation modes"
+    },
+    {
+      "area": "modes",
+      "name": "series: every mode toggles on and off",
+      "status": "FAIL",
+      "detail": "no mode buttons rendered"
+    },
+    {
+      "area": "modes",
+      "name": "low-pass filter: every mode toggles on and off",
+      "status": "FAIL",
+      "detail": "no mode buttons rendered"
+    },
+    {
+      "area": "modes",
+      "name": "zener: every mode toggles on and off",
+      "status": "FAIL",
+      "detail": "no mode buttons rendered"
+    },
+    {
+      "area": "modes",
+      "name": "bridge rectifier: every mode toggles on and off",
+      "status": "FAIL",
+      "detail": "no mode buttons rendered"
+    },
+    {
+      "area": "animation",
+      "name": "current overlay is genuinely animating",
+      "status": "FAIL",
+      "detail": "this circuit has no current mode to animate"
+    },
+    {
+      "area": "drag",
+      "name": "mouse drag moves the thumb, readouts and drawing together",
+      "status": "FAIL",
+      "detail": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[aria-label=\\'Visualisation mode\\'] button').filter({ hasText: /voltage/i }).first()\u001b[22m\n"
+    },
+    {
+      "area": "drag",
+      "name": "dragging to both ends reaches the slider limits",
+      "status": "PASS",
+      "detail": "max 24 reached, min 1 reached"
+    },
+    {
+      "area": "drag",
+      "name": "reset returns every control to its default",
+      "status": "PASS",
+      "detail": "dragged 12 → 3, Reset → 12"
+    },
+    {
+      "area": "drag",
+      "name": "every slider on the filter page drags independently",
+      "status": "PASS",
+      "detail": "4 sliders dragged: 10→25.1, 10→250.1, 1590→25010, 1→5.1"
+    },
+    {
+      "area": "hover",
+      "name": "behaviour row lights up its symbol with a real transition",
+      "status": "FAIL",
+      "detail": "this circuit has no component-behaviour mode"
+    },
+    {
+      "area": "hover",
+      "name": "mode buttons and cards transition rather than snapping",
+      "status": "FAIL",
+      "detail": "mode has no transition (none)"
+    },
+    {
+      "area": "layout",
+      "name": "/circuit/series-circuit: nothing covers a control",
+      "status": "PASS",
+      "detail": "every mode button, slider and nav link is the topmost element at its centre"
+    },
+    {
+      "area": "layout",
+      "name": "/circuit/series-circuit: no clipped text and no layout shift",
+      "status": "PASS",
+      "detail": "no clipped blocks, CLS 0.0000"
+    },
+    {
+      "area": "layout",
+      "name": "/circuit/low-pass-filter: nothing covers a control",
+      "status": "PASS",
+      "detail": "every mode button, slider and nav link is the topmost element at its centre"
+    },
+    {
+      "area": "layout",
+      "name": "/circuit/low-pass-filter: no clipped text and no layout shift",
+      "status": "PASS",
+      "detail": "no clipped blocks, CLS 0.0000"
+    },
+    {
+      "area": "layout",
+      "name": "/circuit/zener-regulator: nothing covers a control",
+      "status": "PASS",
+      "detail": "every mode button, slider and nav link is the topmost element at its centre"
+    },
+    {
+      "area": "layout",
+      "name": "/circuit/zener-regulator: no clipped text and no layout shift",
+      "status": "PASS",
+      "detail": "no clipped blocks, CLS 0.0000"
+    },
+    {
+      "area": "theme",
+      "name": "light and dark both render and repaint the drawing",
+      "status": "FAIL",
+      "detail": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[aria-label=\\'Visualisation mode\\'] button').filter({ hasText: /response/i }).first()\u001b[22m\n"
+    },
+    {
+      "area": "theme",
+      "name": "the chosen theme survives a reload",
+      "status": "PASS",
+      "detail": "light → dark survived a reload, then restored to light"
+    },
+    {
+      "area": "mobile",
+      "name": "circuit library and pages fit 390px without overflow",
+      "status": "FAIL",
+      "detail": "/circuit clips content: {\"tag\":\"header\",\"cls\":\"lr-page-header flex flex-col gap-3 rounded-2xl px-1 py-2 sm:px-2\",\"scroll\":418,\"client\":358}"
+    },
+    {
+      "area": "mobile",
+      "name": "mode buttons stay tappable at 390px",
+      "status": "FAIL",
+      "detail": "no mode buttons on mobile"
+    },
+    {
+      "area": "mobile",
+      "name": "touch drag moves a slider",
+      "status": "PASS",
+      "detail": "10 → 20.1 by touch, readout 10 kΩ → 20.1 kΩ"
+    },
+    {
+      "area": "mobile",
+      "name": "the side nav is hidden and the content is full width",
+      "status": "PASS",
+      "detail": "nav hidden, diagram section 358px wide"
+    },
+    {
+      "area": "mobile",
+      "name": "dark theme on a small screen",
+      "status": "FAIL",
+      "detail": "no behaviour mode on mobile"
+    },
+    {
+      "area": "integration",
+      "name": "an experiment links to its circuit explainer",
+      "status": "PASS",
+      "detail": "2 circuit link(s), followed /circuit/bridge-rectifier to \"Full-Wave Bridge Rectifier\" with a drawing"
+    },
+    {
+      "area": "integration",
+      "name": "a circuit links back to the experiment that builds it",
+      "status": "PASS",
+      "detail": "1 related experiment(s), followed /experiments/rectifiers to \"Half-Wave and Full-Wave Rectifiers\""
+    },
+    {
+      "area": "integration",
+      "name": "no duplicate experiment records behind the links",
+      "status": "PASS",
+      "detail": "10 distinct experiments listed"
+    }
+  ],
+  "consoleLog": []
+}

@@ -1,0 +1,127 @@
+{
+  "ranAt": "2026-12-13T09:32:29.988Z",
+  "elapsedSeconds": 57,
+  "cost": 0.0158,
+  "rows": [
+    {
+      "area": "privacy",
+      "name": "the badge no longer claims media stays in the browser",
+      "status": "PASS",
+      "detail": "badge reads 'Media stays local until you submit'"
+    },
+    {
+      "area": "setup",
+      "name": "the optional symptom field exists in the existing review step",
+      "status": "PASS",
+      "detail": "found 'What is going wrong? (optional)'"
+    },
+    {
+      "area": "panel",
+      "name": "the 'not connected' state is gone",
+      "status": "PASS",
+      "detail": "no stale 'not connected' copy on the page"
+    },
+    {
+      "area": "privacy",
+      "name": "consent is required before submitting",
+      "status": "PASS",
+      "detail": "checkbox unchecked and submit disabled on first paint"
+    },
+    {
+      "area": "privacy",
+      "name": "the consent text names the provider and the host",
+      "status": "PASS",
+      "detail": "I consent to sending the 1 photograph above, together with the experiment, component, instrument and problem details I entered, to Adaption Labs (api."
+    },
+    {
+      "area": "privacy",
+      "name": "nothing was sent before consent",
+      "status": "PASS",
+      "detail": "0 request(s) to /api/ai/visual-analysis before consent"
+    },
+    {
+      "area": "panel",
+      "name": "submit becomes available after consent",
+      "status": "PASS",
+      "detail": "submit enabled once the consent box is ticked"
+    },
+    {
+      "area": "panel",
+      "name": "a real answer came back",
+      "status": "PASS",
+      "detail": "result rendered after 57s"
+    },
+    {
+      "area": "result",
+      "name": "all seven sections are presented",
+      "status": "PASS",
+      "detail": "observed, components, fault, verification, measurements, corrective, safety"
+    },
+    {
+      "area": "result",
+      "name": "empty sections are declared rather than filled",
+      "status": "PASS",
+      "detail": "every section carried content"
+    },
+    {
+      "area": "result",
+      "name": "the answer is labelled as an interpretation, not a measurement",
+      "status": "PASS",
+      "detail": "badge and disclosure present above the sections"
+    },
+    {
+      "area": "cost",
+      "name": "the real usage and cost are displayed",
+      "status": "PASS",
+      "detail": "1999 input / 4210 output tokens · 0.0158 credits"
+    },
+    {
+      "area": "privacy",
+      "name": "exactly one analysis request left the browser",
+      "status": "PASS",
+      "detail": "1 POST to /api/ai/visual-analysis"
+    },
+    {
+      "area": "privacy",
+      "name": "the request carried the photograph and the student's own words",
+      "status": "PASS",
+      "detail": "images=1 · symptom sent · narration sent · experiment sent"
+    },
+    {
+      "area": "privacy",
+      "name": "the request carried no API key",
+      "status": "PASS",
+      "detail": "no credential in the request body"
+    },
+    {
+      "area": "privacy",
+      "name": "the photograph was reduced before upload",
+      "status": "PASS",
+      "detail": "55 KB on the wire from a 461 KB capture"
+    },
+    {
+      "area": "setup",
+      "name": "instrument details travel with the photograph",
+      "status": "PASS",
+      "detail": "instrument notes, CH1 and CH2 all present"
+    },
+    {
+      "area": "privacy",
+      "name": "consent resets after a submission",
+      "status": "PASS",
+      "detail": "checkbox cleared after the analysis completed"
+    },
+    {
+      "area": "layout",
+      "name": "the result fits a 390 px viewport",
+      "status": "PASS",
+      "detail": "horizontal overflow 0px"
+    },
+    {
+      "area": "environment",
+      "name": "no console or page errors during the run",
+      "status": "PASS",
+      "detail": "none"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+[
+  {
+    "label": "Question 1 — filters",
+    "question": "Explain high-pass and low-pass filters.",
+    "httpStatus": 200,
+    "ms": 17564,
+    "live": true,
+    "responseId": "resp_461f81ab1675341b5b0a927c",
+    "usage": {
+      "inputTokens": 3826,
+      "outputTokens": 1128,
+      "cost": 0.006052300000000001
+    },
+    "sources": [],
+    "incomplete": null,
+    "note": "Answered by the configured model, which may search the web. Check any citation before relying on it.",
+    "error": null,
+    "message": null,
+    "text": "# High-Pass and Low-Pass Filters\n\n## What They Do\n\n**Low-Pass Filter (LPF):** Allows low-frequency signals to pass through while attenuating (reducing) high-frequency signals.\n\n**High-Pass Filter (HPF):** Allows high-frequency signals to pass through while attenuating low-frequency signals.\n\nAs noted in the dataset, an RC (resistor-capacitor) circuit functions as a filter by allowing certain frequencies to pass while blocking others [S1].\n\n---\n\n## First-Order RC Filter Circuits\n\n### Low-Pass Filter\n- **Configuration:** Resistor in series with the input, capacitor from output to ground\n- **Behaviour:** At low frequencies, the capacitor has high reactance, so most voltage appears at the output. At high frequencies, the capacitor's reactance drops, shunting signal to ground.\n\n### High-Pass Filter\n- **Configuration:** Capacitor in series with the input, resistor from output to ground\n- **Behaviour:** At high frequencies, the capacitor has low reactance, so signal passes through. At low frequencies, the capacitor blocks the signal.\n\n---\n\n## Key Formulas\n\n### Cutoff Frequency\nThe cutoff frequency (ƒc) is where the output power drops to half (−3 dB point):\n\n$$f_c = \\frac{1}{2\\pi RC}$$\n\nWhere:\n- ƒc = cutoff frequency (Hz)\n- R = resistance (Ω)\n- C = capacitance (F)\n\n### Time Constant\nThe time constant τ relates to how quickly the circuit responds:\n\n$$\\tau = R \\times C$$\n\nWhere τ is the time for the capacitor voltage to charge to 63.2% of its maximum value or decay to 36.8% [S2].\n\nThe cutoff frequency and time constant are related:\n\n$$f_c = \\frac{1}{2\\pi\\tau}$$\n\n### Transfer Function Magnitude\nFor a first-order filter, the gain at any frequency ƒ is:\n\n**Low-Pass:**\n$$|H(f)| = \\frac{1}{\\sqrt{1 + (\\frac{f}{f_c})^2}}$$\n\n**High-Pass:**\n$$|H(f)| = \\frac{(\\frac{f}{f_c})}{\\sqrt{1 + (\\frac{f}{f_c})^2}}$$\n\n---\n\n## Frequency Response Summary\n\n| Frequency | Low-Pass Output | High-Pass Output |\n|-----------|-----------------|------------------|\n| ƒ ≪ ƒc    | ~100% (pass)    | ~0% (blocked)    |\n| ƒ = ƒc    | 70.7% (−3 dB)   | 70.7% (−3 dB)    |\n| ƒ ≫ ƒc    | ~0% (blocked)   | ~100% (pass)     |\n\n---\n\n## Common Applications\n\n**Low-Pass Filters:**\n- Audio systems (remove high-frequency noise)\n- Sensor signal conditioning (remove high-frequency interference)\n- Anti-aliasing before analog-to-digital conversion\n\n**High-Pass Filters:**\n- Audio coupling (block DC, pass AC audio)\n- Remove low-frequency hum or drift\n- Edge detection in signal processing\n\n---\n\n## Important Notes\n\n- These are **first-order** filters (20 dB/decade roll-off). Higher-order filters provide steeper attenuation.\n- The cutoff frequency is a design choice based on your application.\n- Always work on de-energised circuits. Switch off, isolate, and work under supervision when building or testing filter circuits.\n\nThis explanation combines dataset information [S1][S2] with standard electrical engineering knowledge about filter theory and circuit analysis.",
+    "contamination": []
+  },
+  {
+    "label": "Question 2 — RC cutoff frequency (with turn 1 as context)",
+    "question": "What is the cutoff frequency of an RC low-pass filter?",
+    "httpStatus": 200,
+    "ms": 13320,
+    "live": true,
+    "responseId": "resp_4e5eb6071c6c28511bc790df",
+    "usage": {
+      "inputTokens": 4942,
+      "outputTokens": 803,
+      "cost": 0.0055286
+    },
+    "sources": [],
+    "incomplete": null,
+    "note": "Answered by the configured model, which may search the web. Check any citation before relying on it.",
+    "error": null,
+    "message": null,
+    "text": "# Cutoff Frequency of an RC Low-Pass Filter\n\n## Definition\n\nThe **cutoff frequency** (ƒc) of an RC low-pass filter is the frequency at which the output signal power drops to half of the input power, or equivalently, where the output voltage amplitude drops to 1/√2 (approximately 70.7%) of the input voltage. This is also called the **−3 dB point**.\n\n## Formula\n\n$$f_c = \\frac{1}{2\\pi RC}$$\n\nWhere:\n| Symbol | Quantity | SI Unit |\n|--------|----------|---------|\n| ƒc | Cutoff frequency | Hz |\n| R | Resistance | Ω (ohms) |\n| C | Capacitance | F (farads) |\n| π | Pi (constant) | — |\n\n## What Happens at the Cutoff Frequency\n\n| Frequency Region | Output Amplitude | Attenuation |\n|------------------|------------------|-------------|\n| ƒ ≪ ƒc (well below) | ≈100% of input | ~0 dB |\n| ƒ = ƒc (at cutoff) | 70.7% of input | −3 dB |\n| ƒ ≫ ƒc (well above) | Decreases rapidly | −20 dB/decade |\n\n## Example Calculation\n\nFor a filter with **R = 1 kΩ** and **C = 100 nF**:\n\n$$f_c = \\frac{1}{2\\pi \\times 1000 \\times 100 \\times 10^{-9}} = \\frac{1}{2\\pi \\times 10^{-4}} \\approx 1592 \\text{ Hz}$$\n\nThis is calculated, not measured.\n\n## Key Points\n\n- The dataset confirms that an RC circuit functions as a filter by allowing certain frequencies to pass while blocking others [S1].\n- Below ƒc, signals pass with minimal attenuation.\n- Above ƒc, signals are attenuated at a rate of **−20 dB per decade** (first-order filter).\n- The cutoff frequency depends **only** on R and C values — not on the input signal amplitude.\n\n## Relationship to Time Constant\n\nThe time constant τ = RC is related to cutoff frequency by:\n\n$$f_c = \\frac{1}{2\\pi\\tau}$$\n\nThis shows that a larger time constant (slower response) results in a lower cutoff frequency.",
+    "contamination": []
+  },
+  {
+    "label": "Context check — follow-up that depends on the previous turns",
+    "question": "If I double R in that same filter, what happens to the cutoff frequency?",
+    "httpStatus": 200,
+    "ms": 12711,
+    "live": true,
+    "responseId": "resp_a94ca1023611fea19a54dc59",
+    "usage": {
+      "inputTokens": 2547,
+      "outputTokens": 603,
+      "cost": 0.00351135
+    },
+    "sources": [],
+    "incomplete": null,
+    "note": "Answered by the configured model, which may search the web. Check any citation before relying on it.",
+    "error": null,
+    "message": null,
+    "text": "# Effect of Doubling R on Cutoff Frequency\n\n## Direct Answer\n\nIf you **double the resistance R**, the cutoff frequency **is halved**.\n\n## Why This Happens\n\nFrom the cutoff frequency formula:\n\n$$f_c = \\frac{1}{2\\pi RC}$$\n\nWhen R becomes 2R:\n\n$$f_c' = \\frac{1}{2\\pi (2R)C} = \\frac{1}{2} \\times \\frac{1}{2\\pi RC} = \\frac{f_c}{2}$$\n\nThe cutoff frequency is **inversely proportional** to R.\n\n## Example Using Previous Values\n\n| Parameter | Original | After Doubling R |\n|-----------|----------|------------------|\n| R | 1 kΩ | 2 kΩ |\n| C | 100 nF | 100 nF (unchanged) |\n| ƒc | ~1592 Hz | ~796 Hz |\n\nThis is calculated, not measured.\n\n## Physical Explanation\n\n- A larger resistance means the capacitor charges and discharges **more slowly**.\n- The time constant τ = RC **doubles**.\n- Since ƒc = 1/(2πτ), a larger time constant gives a **lower** cutoff frequency.\n- The filter becomes \"slower\" and passes a **narrower** band of low frequencies.\n\n## General Rule\n\n| Change to R | Effect on ƒc |\n|-------------|--------------|\n| R × 2 | ƒc ÷ 2 |\n| R × 10 | ƒc ÷ 10 |\n| R ÷ 2 | ƒc × 2 |\n\nThe same inverse relationship applies to capacitance C — doubling C also halves the cutoff frequency.",
+    "contamination": []
+  }
+]

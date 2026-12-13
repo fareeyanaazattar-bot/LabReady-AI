@@ -1,0 +1,44 @@
+// Compiles the deterministic engine, the React components the tests render, and
+// their suites to plain JavaScript so `node --test` can run them. Vitest cannot
+// collect a single test in this environment, so the runner is Node's built-in
+// one; this config is the only build step it needs. Run it through `npm test`.
+//
+// `jsx` + `paths` exist for the React suites: components import each other
+// through the `@/` alias, and the emitted JavaScript needs the runtime shim in
+// `tests/support/resolve-alias.cjs` to resolve it.
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "types": ["node"],
+    "strict": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "noEmit": false,
+    "outDir": ".test-dist",
+    "rootDir": ".",
+    "jsx": "react-jsx",
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./*"]
+    }
+  },
+  "include": [
+    "tests/**/*.ts",
+    "tests/**/*.tsx",
+    "lib/**/*.ts",
+    "components/calculator/**/*.tsx",
+    "components/assistant/**/*.tsx",
+    "components/circuits/**/*.tsx",
+    "components/experiments/**/*.tsx",
+    "components/report/**/*.tsx",
+    "components/viva/**/*.tsx",
+    "components/troubleshoot/**/*.tsx",
+    "components/ui/**/*.tsx",
+    "components/layout/nav-icons.tsx"
+  ],
+  "exclude": ["node_modules", ".next", ".test-dist"]
+}

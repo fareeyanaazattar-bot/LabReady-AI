@@ -1,0 +1,194 @@
+{
+  "ranAt": "2026-12-13T07:12:45.124Z",
+  "rows": [
+    {
+      "area": "rectifiers",
+      "name": "every configuration is offered",
+      "status": "PASS",
+      "detail": "Half-wave rectifier | Centre-tap full-wave rectifier | Bridge full-wave rectifier | Bridge rectifier with reservoir capacitor"
+    },
+    {
+      "area": "rectifiers",
+      "name": "half-wave draws two CRO channels",
+      "status": "PASS",
+      "detail": "CH1, CH2"
+    },
+    {
+      "area": "rectifiers",
+      "name": "the panel says the trace is theoretical",
+      "status": "PASS",
+      "detail": "Theoretical model"
+    },
+    {
+      "area": "rectifiers",
+      "name": "probe points and a ground are named",
+      "status": "PASS",
+      "detail": "probe plan present"
+    },
+    {
+      "area": "rectifiers",
+      "name": "the channel-2 trace is half-wave rectified",
+      "status": "PASS",
+      "detail": "one half of the cycle is flat at zero"
+    },
+    {
+      "area": "rectifiers",
+      "name": "centre-tap pulses twice per input cycle",
+      "status": "PASS",
+      "detail": "four humps over the two input cycles drawn"
+    },
+    {
+      "area": "rectifiers",
+      "name": "the bridge loses two diode drops, so it peaks lower than the centre tap",
+      "status": "PASS",
+      "detail": "10.60 V against 11.30 V"
+    },
+    {
+      "area": "rectifiers",
+      "name": "the filtered bridge holds the load up between peaks and states its ripple",
+      "status": "PASS",
+      "detail": "ripple 0.21 V peak-to-peak"
+    },
+    {
+      "area": "rectifiers",
+      "name": "the ripple is explained from RC",
+      "status": "PASS",
+      "detail": "time constant quoted"
+    },
+    {
+      "area": "parameters",
+      "name": "raising the secondary peak redraws the trace",
+      "status": "PASS",
+      "detail": "polyline changed after the slider moved"
+    },
+    {
+      "area": "diode",
+      "name": "forward and reverse graphs are both drawn",
+      "status": "PASS",
+      "detail": "Forward V–I characteristic | Reverse V–I characteristic"
+    },
+    {
+      "area": "diode",
+      "name": "axes carry their units",
+      "status": "PASS",
+      "detail": "V and mA labelled"
+    },
+    {
+      "area": "diode",
+      "name": "the reverse graph is in microamps",
+      "status": "PASS",
+      "detail": "µA axis present"
+    },
+    {
+      "area": "diode",
+      "name": "no CRO panel is invented for a characteristics experiment",
+      "status": "PASS",
+      "detail": "0 CRO channels"
+    },
+    {
+      "area": "diode",
+      "name": "pointing at the curve reports a value",
+      "status": "PASS",
+      "detail": "538 mV → 402 mmA"
+    },
+    {
+      "area": "zener",
+      "name": "the breakdown region is drawn and named",
+      "status": "PASS",
+      "detail": "Reverse branch — regulation region | Forward branch — ordinary diode"
+    },
+    {
+      "area": "bjt",
+      "name": "both the characteristics and the stage are shown",
+      "status": "PASS",
+      "detail": "7 curves, 2 channels"
+    },
+    {
+      "area": "bjt",
+      "name": "the output is described as 180° out of phase",
+      "status": "PASS",
+      "detail": "phase relationship stated"
+    },
+    {
+      "area": "bjt",
+      "name": "the drawn output really is inverted",
+      "status": "PASS",
+      "detail": "correlation between the drawn channels = -1.000"
+    },
+    {
+      "area": "rc",
+      "name": "charging draws the capacitor voltage rising",
+      "status": "PASS",
+      "detail": "two channels, time constant quoted"
+    },
+    {
+      "area": "rc",
+      "name": "discharge decays and the resistor voltage opposes it",
+      "status": "PASS",
+      "detail": "resistor and capacitor traces differ, relationship stated"
+    },
+    {
+      "area": "thevenin",
+      "name": "explains why there is nothing to plot instead of leaving a blank panel",
+      "status": "PASS",
+      "detail": "203 px of explanation"
+    },
+    {
+      "area": "search",
+      "name": "the panel performs a real backend search",
+      "status": "PASS",
+      "detail": "200 ?q=Zener%20Diode%20Characteristics%20and%20Voltage%20Regulation"
+    },
+    {
+      "area": "search",
+      "name": "image previews are rendered",
+      "status": "PASS",
+      "detail": "6 images"
+    },
+    {
+      "area": "search",
+      "name": "the previews actually loaded from the source host",
+      "status": "PASS",
+      "detail": "960px, 960px, 960px, 330px, 330px, 507px"
+    },
+    {
+      "area": "search",
+      "name": "each result links to its original source page",
+      "status": "PASS",
+      "detail": "6 source links"
+    },
+    {
+      "area": "search",
+      "name": "attribution and licence are printed",
+      "status": "PASS",
+      "detail": "source, licence and author shown"
+    },
+    {
+      "area": "search",
+      "name": "repeat searches are served from the route's cache",
+      "status": "PASS",
+      "detail": "first=false second=true, 6 results"
+    },
+    {
+      "area": "search",
+      "name": "an empty result is reported as empty, not filled in",
+      "status": "PASS",
+      "detail": "HTTP 200, 0 results"
+    },
+    {
+      "area": "console",
+      "name": "no JavaScript errors on any page visited",
+      "status": "PASS",
+      "detail": "clean"
+    },
+    {
+      "area": "search",
+      "name": "a too-short query is rejected with a sentence",
+      "status": "PASS",
+      "detail": "HTTP 400: Type at least three characters to search for a circuit diagram."
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+  ]
+}
