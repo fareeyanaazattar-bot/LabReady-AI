@@ -4,6 +4,7 @@ import {
   buildChatRequest,
   callResponses,
   notConfiguredError,
+  RESEARCH_TIMEOUT_MS,
 } from "@/lib/ai/adaption";
 import { readAiConfig } from "@/lib/ai/config";
 import { researchToResult, type RawResearch } from "@/lib/ai/research";
@@ -163,7 +164,12 @@ export async function POST(request: Request) {
     metadata: { app: "labready-ai", surface: "experiment-research" },
   });
 
-  const outcome = await callResponses(body, config, process.env.ADAPTION_API_KEY);
+  const outcome = await callResponses(
+  body,
+  config,
+  process.env.ADAPTION_API_KEY,
+  { timeoutMs: RESEARCH_TIMEOUT_MS },
+);
 
   if (!outcome.ok) {
     return NextResponse.json(

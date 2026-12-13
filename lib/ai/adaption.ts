@@ -280,6 +280,7 @@ export function errorFromStatus(status: number, detail?: string): AiError {
 
 /** How long a call may take before it is abandoned. */
 export const REQUEST_TIMEOUT_MS = 45_000;
+export const RESEARCH_TIMEOUT_MS = 90_000;
 
 /**
  * Image analysis takes longer than a text turn: the model reads every
