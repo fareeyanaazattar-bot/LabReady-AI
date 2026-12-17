@@ -13,6 +13,8 @@ import { CIRCUITS, getCircuit } from "@/lib/circuits";
 
 type Params = { params: Promise<{ slug: string }> };
 
+export const instant = false;
+
 export function generateStaticParams() {
   return CIRCUITS.map((circuit) => ({ slug: circuit.slug }));
 }
