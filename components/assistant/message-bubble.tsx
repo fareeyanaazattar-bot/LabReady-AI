@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { ArrowUpRight, Sparkles, User } from "lucide-react";
+import { ArrowUpRight, Check, Copy, RotateCcw, Sparkles, User } from "lucide-react";
+import { useState } from "react";
 
 import { AnswerBlocks } from "@/components/assistant/answer-blocks";
 import type { AssistantMessage } from "@/lib/assistant";
+import { answerToText } from "@/lib/assistant/remote";
 import { cn } from "@/lib/utils";
 
 /**
@@ -33,12 +35,23 @@ export function UserMessage({ text }: { text: string }) {
 export function AssistantMessageView({
   message,
   onFollowUp,
+  onRetry,
 }: {
   message: AssistantMessage;
   onFollowUp?: (question: string) => void;
+  onRetry?: () => void;
 }) {
   const answer = message.answer;
+  const [copied, setCopied] = useState(false);
   if (!answer) return null;
+  const resolvedAnswer = answer;
+
+  async function copyAnswer() {
+    if (!navigator.clipboard) return;
+    await navigator.clipboard.writeText(answerToText(resolvedAnswer));
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1600);
+  }
 
   return (
     <article
@@ -114,6 +127,27 @@ export function AssistantMessageView({
             </div>
           </div>
         ) : null}
+
+        <div className="mt-3 flex flex-wrap gap-1.5 border-t border-line pt-3">
+          <button
+            type="button"
+            onClick={() => void copyAnswer()}
+            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3 py-1.5 text-[12px] text-ink-soft transition-colors hover:border-accent/40 hover:text-accent-strong"
+          >
+            {copied ? <Check aria-hidden="true" className="size-3.5" /> : <Copy aria-hidden="true" className="size-3.5" />}
+            {copied ? "Copied" : "Copy answer"}
+          </button>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3 py-1.5 text-[12px] text-ink-soft transition-colors hover:border-accent/40 hover:text-accent-strong"
+            >
+              <RotateCcw aria-hidden="true" className="size-3.5" />
+              Retry response
+            </button>
+          )}
+        </div>
       </div>
     </article>
   );

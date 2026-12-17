@@ -258,3 +258,104 @@ export function filterWave({
     } it by ${Math.abs((phase * 180) / Math.PI).toFixed(1)}°. The shape is unchanged: a first-order filter scales amplitude and shifts phase, it does not distort a sine wave.`,
   };
 }
+
+/**
+ * NE555 astable output and timing-capacitor voltage.
+ *
+ * The capacitor charges from 1/3 VCC to 2/3 VCC through RA + RB while pin 3
+ * is high, then discharges back to 1/3 VCC through RB while pin 3 is low.
+ * This is the standard ideal 555 timing model; it deliberately does not claim
+ * output saturation or discharge-transistor storage behavior.
+ */
+export function astable555Wave({
+  supply,
+  ra,
+  rb,
+  capacitance,
+}: {
+  supply: number;
+  ra: number;
+  rb: number;
+  capacitance: number;
+}): Waveform {
+  const high = Math.LN2 * (ra + rb) * capacitance;
+  const low = Math.LN2 * rb * capacitance;
+  const period = high + low;
+  const duration = period * 2;
+  const frequency = 1 / period;
+  const points = sample(duration, (t) => {
+    const phase = t % period;
+    return phase < high ? supply : 0;
+  });
+  const capacitor = sample(duration, (t) => {
+    const phase = t % period;
+    if (phase < high) {
+      return supply * (1 - (2 / 3) * Math.exp(-phase / ((ra + rb) * capacitance)));
+    }
+    return (supply * 2) / 3 * Math.exp(-(phase - high) / (rb * capacitance));
+  });
+
+  return {
+    duration,
+    frequency,
+    traces: [
+      { label: "Pin 3 output", unit: "V", points },
+      { label: "Timing capacitor voltage", unit: "V", points: capacitor },
+    ],
+    note:
+      "The output is high while the capacitor charges through R_A + R_B from 1/3 VCC to 2/3 VCC, then low while the 555 discharge transistor returns it through R_B to 1/3 VCC.",
+  };
+}
+
+/** A four-bit R–2R DAC ramp: digital code and ideal analog staircase output. */
+export function r2rDacWave({
+  reference,
+  bits = 4,
+}: {
+  reference: number;
+  bits?: number;
+}): Waveform {
+  const levels = 2 ** bits;
+  const points = sample(levels, (t) => Math.min(levels - 1, Math.floor((t / levels) * levels)));
+  const output = points.map((code) => -reference * (code / levels));
+
+  return {
+    duration: levels,
+    traces: [
+      { label: "Digital input code", unit: "count", points },
+      { label: "Analog DAC output", unit: "V", points: output },
+    ],
+    note:
+      "The digital code increments from 0000 to 1111 and the ideal inverting R–2R network produces one analog staircase level per code: VOUT = −VREF × code / 2⁴ when R_F = R.",
+  };
+}
+
+/** NE555 monostable: a trigger pulse starts one deterministic high output pulse. */
+export function monostable555Wave({
+  supply,
+  resistance,
+  capacitance,
+}: {
+  supply: number;
+  resistance: number;
+  capacitance: number;
+}): Waveform {
+  const width = 1.1 * resistance * capacitance;
+  const duration = width * 2.5;
+  const trigger = sample(duration, (t) => (t < width * 0.12 ? 0 : supply));
+  const output = sample(duration, (t) => (t >= width * 0.12 && t < width * 1.12 ? supply : 0));
+  const capacitor = sample(duration, (t) => {
+    if (t < width * 0.12) return 0;
+    const elapsed = t - width * 0.12;
+    return Math.min((2 * supply) / 3, supply * (1 - Math.exp(-elapsed / (resistance * capacitance))));
+  });
+  return {
+    duration,
+    traces: [
+      { label: "Trigger pulse", unit: "V", points: trigger },
+      { label: "Pin 3 output", unit: "V", points: output },
+      { label: "Timing capacitor voltage", unit: "V", points: capacitor },
+    ],
+    note: "A low trigger pulse sets the latch; pin 3 stays high while C charges through R until it reaches 2/3 VCC, then the discharge transistor resets the timing node.",
+  };
+}

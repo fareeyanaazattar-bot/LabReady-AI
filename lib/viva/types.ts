@@ -70,3 +70,23 @@ export type SubjectTopic = {
   description: string;
   topics: readonly string[];
 };
+
+export type QuizOption = { id: string; text: string };
+
+export type QuizQuestion = {
+  question: VivaQuestion;
+  options: readonly QuizOption[];
+  correctOptionId: string;
+};
+
+export type QuizAnswer = { questionId: string; optionId: string };
+
+export type QuizScore = {
+  total: number;
+  answered: number;
+  correct: number;
+  incorrect: number;
+  unanswered: number;
+  percent: number;
+  passed: boolean;
+};

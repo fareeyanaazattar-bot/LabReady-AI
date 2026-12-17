@@ -803,6 +803,171 @@ function DividerDiagram({ selectedId, onSelect, showCurrent }: DiagramProps) {
   );
 }
 
+// ---------------------------------------------------------------------------
+// 15. NE555 astable multivibrator
+// ---------------------------------------------------------------------------
+
+function Astable555Diagram({ selectedId, onSelect, showCurrent }: DiagramProps) {
+  return (
+    <Frame label="NE555 astable multivibrator schematic">
+      <W d="M80 120 V30 H300" />
+      <W d="M300 30 V55 M300 30 H430 V80" />
+      <W d="M300 220 V275 H80 V160" />
+      <W d="M180 30 V60" />
+      <W d="M180 90 V115 H240" />
+      <W d="M240 115 V135" />
+      <W d="M240 165 V190 H300" />
+      <W d="M240 190 V207 M240 253 V275" />
+      <W d="M300 130 H440" />
+      <W d="M400 175 H470 V205" />
+      <W d="M470 235 V275 H300" />
+      <Part id="supply" label="the DC supply" selectedId={selectedId} onSelect={onSelect}>
+        <Battery x={80} y={150} label="VCC" />
+      </Part>
+      <Part id="ra" label="R_A" selectedId={selectedId} onSelect={onSelect}>
+        <Resistor x={180} y={75} label="R_A" vertical />
+      </Part>
+      <Part id="rb" label="R_B" selectedId={selectedId} onSelect={onSelect}>
+        <Resistor x={240} y={150} label="R_B" vertical />
+      </Part>
+      <Part id="timing-capacitor" label="the timing capacitor C" selectedId={selectedId} onSelect={onSelect}>
+        <CapacitorV x={240} y={230} label="C" />
+      </Part>
+      <Part id="timer" label="the NE555 timer" selectedId={selectedId} onSelect={onSelect}>
+        <rect x={300} y={55} width={100} height={165} rx={5} className="fill-surface-2" stroke="currentColor" strokeWidth={1.8} />
+        <T x={350} y={95} soft={false}>NE555</T>
+        <T x={292} y={62} anchor="end">8 VCC</T>
+        <T x={292} y={87} anchor="end">4 RESET</T>
+        <T x={292} y={134} anchor="end">7 DISCH</T>
+        <T x={292} y={164} anchor="end">6 THRESH</T>
+        <T x={292} y={189} anchor="end">2 TRIG</T>
+        <T x={292} y={215} anchor="end">1 GND</T>
+        <T x={408} y={134} anchor="start">3 OUT</T>
+        <T x={408} y={194} anchor="start">5 CTRL</T>
+      </Part>
+      <Part id="output" label="pin 3 square-wave output" selectedId={selectedId} onSelect={onSelect}>
+        <circle cx={440} cy={130} r={5} fill="none" stroke="currentColor" strokeWidth={1.6} />
+        <T x={450} y={124} anchor="start" soft={false}>V_OUT</T>
+      </Part>
+      <Part id="bypass" label="the control-pin bypass capacitor" selectedId={selectedId} onSelect={onSelect}>
+        <CapacitorV x={470} y={220} label="C_B" />
+      </Part>
+      <Dot x={180} y={30} />
+      <Dot x={180} y={115} />
+      <Dot x={240} y={115} />
+      <Dot x={240} y={190} />
+      <Dot x={300} y={190} />
+      <Flow d="M180 30 V115 H240 V190 H300" show={Boolean(showCurrent)} arrow={{ x: 210, y: 115 }} phase="positive" />
+      <Flow d="M300 190 H240 V115" show={Boolean(showCurrent)} arrow={{ x: 270, y: 190 }} phase="negative" />
+
+      <InMode mode="current">
+        <Probe x={120} y={285} id="f" tone="current" />
+        <Note x={175} y={285} tone="current">charge: VCC → R_A → R_B → C</Note>
+        <Note x={445} y={285} tone="current">C → R_B → pin 7</Note>
+      </InMode>
+      <InMode mode="voltage">
+        <Probe x={240} y={205} id="V_H" />
+        <Probe x={430} y={155} id="V_L" />
+        <Note x={240} y={285}>C switches at 1/3 VCC and 2/3 VCC</Note>
+      </InMode>
+      <InMode mode="resistance">
+        <Probe x={180} y={45} id="R_A" tone="resistance" />
+        <Probe x={240} y={180} id="R_B" tone="resistance" />
+        <Probe x={240} y={265} id="C" tone="resistance" />
+      </InMode>
+    </Frame>
+  );
+}
+
+function R2rDacDiagram({ selectedId, onSelect, showCurrent }: DiagramProps) {
+  const taps = [150, 205, 260, 315];
+  return (
+    <Frame label="Four-bit R-2R ladder DAC schematic">
+      <W d="M110 150 H390" />
+      <W d="M110 250 H390" />
+      <W d="M150 150 V105 M150 195 V250" />
+      <W d="M205 150 V105 M205 195 V250" />
+      <W d="M260 150 V105 M260 195 V250" />
+      <W d="M315 150 V105 M315 195 V250" />
+      <W d="M390 150 H390" />
+      <W d="M480 150 H525 V210 H430" />
+      <Part id="vref" label="the reference source" selectedId={selectedId} onSelect={onSelect}>
+        <Battery x={90} y={200} label="VREF" />
+      </Part>
+      {taps.map((x, index) => (
+        <Part key={x} id={`d${3 - index}`} label={`digital bit D${3 - index}`} selectedId={selectedId} onSelect={onSelect}>
+          <SwitchH x={x} y={150} label={`D${3 - index}`} />
+        </Part>
+      ))}
+      <Part id="ladder-network" label="the R-2R ladder" selectedId={selectedId} onSelect={onSelect}>
+        <Resistor x={178} y={150} label="R" />
+        <Resistor x={233} y={150} label="2R" />
+        <Resistor x={288} y={150} label="R" />
+        <Resistor x={343} y={150} label="2R" />
+      </Part>
+      <Part id="opamp" label="the summing op-amp" selectedId={selectedId} onSelect={onSelect}>
+        <OpAmp x={390} y={150} />
+        <T x={402} y={127} soft={false}>−</T>
+        <T x={402} y={183} soft={false}>+</T>
+      </Part>
+      <Part id="output" label="the analog output" selectedId={selectedId} onSelect={onSelect}>
+        <circle cx={525} cy={150} r={5} fill="none" stroke="currentColor" strokeWidth={1.6} />
+        <T x={535} y={144} anchor="start" soft={false}>VOUT</T>
+      </Part>
+      <Part id="feedback" label="the feedback resistor" selectedId={selectedId} onSelect={onSelect}>
+        <Resistor x={470} y={210} label="R_F" />
+      </Part>
+      <Dot x={150} y={150} />
+      <Dot x={205} y={150} />
+      <Dot x={260} y={150} />
+      <Dot x={315} y={150} />
+      <Flow d="M110 150 H390" show={Boolean(showCurrent)} arrow={{ x: 340, y: 150 }} />
+      <InMode mode="current">
+        <Probe x={350} y={130} id="V_OUT" tone="current" />
+        <Note x={280} y={285} tone="current">selected bits contribute binary-weighted current</Note>
+      </InMode>
+      <InMode mode="voltage">
+        <Probe x={525} y={125} id="V_OUT" />
+        <Probe x={90} y={235} id="VREF" />
+      </InMode>
+      <InMode mode="resistance">
+        <Probe x={205} y={135} id="V_OUT" tone="resistance" />
+        <Probe x={290} y={135} id="VREF" tone="resistance" />
+      </InMode>
+    </Frame>
+  );
+}
+
+function Monostable555Diagram({ selectedId, onSelect, showCurrent }: DiagramProps) {
+  return (
+    <Frame label="NE555 monostable multivibrator schematic">
+      <W d="M80 120 V30 H300 V55" />
+      <W d="M300 220 V275 H80 V160" />
+      <W d="M180 30 V75 M180 105 V130 H300" />
+      <W d="M300 130 H440" />
+      <W d="M300 190 H240 V205 M240 235 V275" />
+      <W d="M300 190 H240" />
+      <W d="M400 175 H470 V205 M470 235 V275 H300" />
+      <Part id="supply" label="the DC supply" selectedId={selectedId} onSelect={onSelect}><Battery x={80} y={140} label="VCC" /></Part>
+      <Part id="trigger" label="the negative trigger" selectedId={selectedId} onSelect={onSelect}>
+        <SwitchH x={150} y={215} label="TRIG" />
+      </Part>
+      <Part id="timing-resistor" label="the timing resistor" selectedId={selectedId} onSelect={onSelect}><Resistor x={180} y={90} label="R" vertical /></Part>
+      <Part id="timing-capacitor" label="the timing capacitor" selectedId={selectedId} onSelect={onSelect}><CapacitorV x={240} y={220} label="C" /></Part>
+      <Part id="timer" label="the NE555 timer" selectedId={selectedId} onSelect={onSelect}>
+        <rect x={300} y={55} width={100} height={165} rx={5} className="fill-surface-2" stroke="currentColor" strokeWidth={1.8} />
+        <T x={350} y={95} soft={false}>NE555</T><T x={292} y={62} anchor="end">8 VCC</T><T x={292} y={87} anchor="end">4 RESET</T><T x={292} y={164} anchor="end">6 THRESH</T><T x={292} y={189} anchor="end">2 TRIG</T><T x={292} y={215} anchor="end">1 GND</T><T x={408} y={134} anchor="start">3 OUT</T><T x={408} y={194} anchor="start">5 CTRL</T>
+      </Part>
+      <Part id="output" label="pin 3 output pulse" selectedId={selectedId} onSelect={onSelect}><circle cx={440} cy={130} r={5} fill="none" stroke="currentColor" strokeWidth={1.6} /><T x={450} y={124} anchor="start" soft={false}>VOUT</T></Part>
+      <Part id="bypass" label="the control-pin bypass capacitor" selectedId={selectedId} onSelect={onSelect}><CapacitorV x={470} y={220} label="C_B" /></Part>
+      <Flow d="M180 30 V130 H300" show={Boolean(showCurrent)} arrow={{ x: 220, y: 130 }} />
+      <InMode mode="current"><Probe x={120} y={285} id="t_W" tone="current" /><Note x={280} y={285} tone="current">C charges through R during the pulse</Note></InMode>
+      <InMode mode="voltage"><Probe x={240} y={190} id="V_T" /><Probe x={440} y={155} id="V_H" /><Note x={260} y={285}>pulse ends at 2/3 VCC</Note></InMode>
+      <InMode mode="resistance"><Probe x={180} y={55} id="R" tone="resistance" /><Probe x={240} y={260} id="C" tone="resistance" /></InMode>
+    </Frame>
+  );
+}
+
 const DIAGRAMS: Record<string, ComponentType<DiagramProps>> = {
   "series-circuit": SeriesDiagram,
   "parallel-circuit": ParallelDiagram,
@@ -819,6 +984,9 @@ const DIAGRAMS: Record<string, ComponentType<DiagramProps>> = {
   "non-inverting-amplifier": NonInvertingDiagram,
   "low-pass-filter": LowPassDiagram,
   "high-pass-filter": HighPassDiagram,
+  "555-astable-multivibrator": Astable555Diagram,
+  "r2r-ladder-dac": R2rDacDiagram,
+  "555-monostable-multivibrator": Monostable555Diagram,
 };
 
 /**

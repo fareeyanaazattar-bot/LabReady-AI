@@ -78,6 +78,8 @@ describe("fault picker", () => {
 
   it("offers search and every category with real counts", () => {
     expect(html).toContain("Search faults");
+    expect(html).toContain("Select experiment");
+    expect(html).toContain("Search experiments to see common faults");
     expect(html).toContain('type="search"');
     expect(html).toContain('aria-label="Filter faults by category"');
     expect(html).toContain("All categories");

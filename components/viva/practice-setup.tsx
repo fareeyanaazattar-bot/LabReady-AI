@@ -43,9 +43,11 @@ export type PracticeConfig = {
 export function PracticeSetup({
   questions,
   onStart,
+  mode = "practice",
 }: {
   questions: readonly VivaQuestion[];
   onStart: (config: PracticeConfig) => void;
+  mode?: "practice" | "quiz";
 }) {
   const [subject, setSubject] = useState<SubjectFilter>("all");
   const [topic, setTopic] = useState("all");
@@ -65,14 +67,16 @@ export function PracticeSetup({
     <Card>
       <CardHeader>
         <div className="flex min-w-0 flex-col gap-1">
-          <CardTitle>Set up a viva session</CardTitle>
+          <CardTitle>{mode === "quiz" ? "Set up an interactive quiz" : "Set up a viva session"}</CardTitle>
           <p className="text-xs leading-5 text-ink-soft">
-            Pick a scope, then answer one question at a time and mark yourself honestly.
+            {mode === "quiz"
+              ? "Choose a relevant scope, then answer multiple-choice questions without seeing the answers until you submit."
+              : "Pick a scope, then answer one question at a time and mark yourself honestly."}
           </p>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-teal/25 bg-teal-soft px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-teal-strong">
           <GraduationCap aria-hidden="true" className="size-3.5" />
-          Self marked
+          {mode === "quiz" ? "Auto scored" : "Self marked"}
         </span>
       </CardHeader>
 
@@ -188,7 +192,7 @@ export function PracticeSetup({
             className="shrink-0"
           >
             <Play aria-hidden="true" className="size-4" />
-            Start session
+            {mode === "quiz" ? "Start quiz" : "Start session"}
           </Button>
         </div>
       </CardBody>

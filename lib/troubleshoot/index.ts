@@ -86,8 +86,47 @@ export const PROBLEM_SUMMARIES: readonly ProblemSummary[] = PROBLEMS.map(
     title: problem.title,
     symptom: problem.symptom,
     keywords: problem.keywords,
+    relatedCircuit: problem.relatedCircuit,
+    relatedExperiment: problem.relatedExperiment,
   }),
 );
+
+export type TroubleshootExperiment = { id: string; title: string };
+
+/** Experiments represented by the existing troubleshooting catalogue. */
+export function troubleshootExperiments(
+  source: readonly ProblemSummary[] = PROBLEM_SUMMARIES,
+): readonly TroubleshootExperiment[] {
+  const seen = new Set<string>();
+  const result: TroubleshootExperiment[] = [];
+
+  for (const problem of source) {
+    const id = problem.relatedExperiment;
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const experiment = getExperiment(id);
+    result.push({ id, title: experiment?.title ?? id });
+  }
+
+  return result.sort((a, b) => a.title.localeCompare(b.title));
+}
+
+/** Returns faults linked to an experiment selected by id or title search. */
+export function filterProblemsByExperiment(
+  query: string,
+  source: readonly ProblemSummary[] = PROBLEM_SUMMARIES,
+): readonly ProblemSummary[] {
+  const normalized = query.trim().toLowerCase();
+  if (!normalized) return source;
+
+  const ids = new Set(
+    troubleshootExperiments(source)
+      .filter((experiment) => experiment.id === normalized || experiment.title.toLowerCase().includes(normalized))
+      .map((experiment) => experiment.id),
+  );
+
+  return source.filter((problem) => problem.relatedExperiment && ids.has(problem.relatedExperiment));
+}
 
 export function getProblem(id: string): TroubleshootingProblem | undefined {
   return PROBLEMS.find((problem) => problem.id === id);

@@ -17,11 +17,6 @@ import { EXPERIMENTS, getExperiment } from "@/lib/experiments";
 
 type Params = { params: Promise<{ slug: string }> };
 
-// Student records are resolved after hydration from this browser's IndexedDB;
-// allow this dynamic route to block instead of making the URL param part of the
-// instant-navigation shell.
-export const instant = false;
-
 export function generateStaticParams() {
   return EXPERIMENTS.map((experiment) => ({ slug: experiment.slug }));
 }

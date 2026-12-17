@@ -310,6 +310,14 @@ describe("editing a saved record", () => {
     expect(edited.title).toBe("Zener diode regulation");
   });
 
+  it("preserves an explicit verification when the record is edited", () => {
+    const verified = { ...original, review: "verified" as const, verifiedAt: NOW };
+    const edited = buildRecord(recordToDraft(verified), { now: later, existing: verified });
+
+    expect(edited.review).toBe("verified");
+    expect(edited.verifiedAt).toBe(NOW);
+  });
+
   it("round-trips a record through the form without losing a section", () => {
     const full = buildRecord(
       validDraft({
@@ -323,6 +331,7 @@ describe("editing a saved record", () => {
         sources: "Datasheet | https://example.invalid",
         mediaName: "diagram.png",
         mediaSrc: "data:image/png;base64,AAAA",
+        circuitTemplate: "zener-regulator",
       }),
       { now: NOW },
     );
@@ -339,6 +348,7 @@ describe("editing a saved record", () => {
     expect(round.viva).toEqual(full.viva);
     expect(round.sources).toEqual(full.sources);
     expect(round.media).toEqual(full.media);
+    expect(round.circuitTemplate).toBe("zener-regulator");
   });
 });
 
@@ -360,6 +370,31 @@ describe("reading a record back from storage", () => {
     expect(restored?.observations[0].columns).toEqual(record.observations[0].columns);
     expect(restored?.origin).toBe("manual");
     expect(restored?.review).toBe("unverified");
+  });
+
+  it("keeps only a known circuit template when loading student storage", () => {
+    const known = parseRecord({
+      ...JSON.parse(JSON.stringify(record)),
+      circuitTemplate: "zener-regulator",
+    });
+    const unknown = parseRecord({
+      ...JSON.parse(JSON.stringify(record)),
+      circuitTemplate: "invented-topology",
+    });
+
+    expect(known?.circuitTemplate).toBe("zener-regulator");
+    expect(unknown?.circuitTemplate).toBeUndefined();
+  });
+
+  it("restores verification only when the explicit verification marker is present", () => {
+    const verified = parseRecord({
+      ...JSON.parse(JSON.stringify(record)),
+      review: "verified",
+      verifiedAt: NOW,
+    });
+
+    expect(verified?.review).toBe("verified");
+    expect(verified?.verifiedAt).toBe(NOW);
   });
 
   it("drops anything that is not a usable record", () => {
@@ -460,6 +495,19 @@ describe("shared access", () => {
     expect(tampered?.review).toBe("unverified");
   });
 
+  it("does not restore a verification marker from a curated student record", () => {
+    const tampered = parseRecord({
+      ...JSON.parse(JSON.stringify(mine)),
+      origin: "curated",
+      review: "verified",
+      verifiedAt: NOW,
+    });
+
+    expect(tampered?.origin).toBe("manual");
+    expect(tampered?.review).toBe("unverified");
+    expect(tampered?.verifiedAt).toBeUndefined();
+  });
+
   it("repairs a student slug that collides with a curated route", () => {
     const tampered = parseRecord({
       ...JSON.parse(JSON.stringify(mine)),
@@ -503,6 +551,30 @@ describe("shared access", () => {
       "https://www.allaboutcircuits.com/textbook/semiconductors/chpt-3/rectifier-circuits/",
     );
     expect(imported.contentNotes.join(" ").toLowerCase()).toContain("not been reviewed");
+  });
+
+  it("recovers a missing template from an older imported record on load", () => {
+    const restored = parseRecord({
+      id: "student:old-r2r",
+      slug: "student-old-r2r",
+      title: "R–2R Ladder DAC",
+      summary: "Convert a digital word into an analog voltage.",
+      category: "electronics",
+      origin: "imported",
+      review: "verified",
+      verifiedAt: NOW,
+      components: [
+        { name: "R–2R ladder", role: "binary weighted network", terminals: "D3 D2 D1 D0" },
+        { name: "Operational amplifier", role: "summing amplifier", terminals: "inverting input, output" },
+      ],
+      setup: { intro: "", connections: [{ from: "ladder", to: "op-amp summing node" }], checks: [] },
+      theory: [{ heading: "Theory", paragraphs: ["The R–2R ladder DAC uses an op-amp summing node."] }],
+      sources: [{ title: "Reference", url: "https://example.com/r2r" }],
+    });
+
+    expect(restored?.circuitTemplate).toBe("r2r-ladder-dac");
+    expect(restored?.review).toBe("verified");
+    expect(restored?.sources[0]?.url).toBe("https://example.com/r2r");
   });
 
   it("builds a summary list that includes the student record", () => {

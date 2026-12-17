@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Send } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,15 @@ export function Composer({
 }) {
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+
+    textarea.style.height = "auto";
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 160)}px`;
+  }, [value]);
 
   function submit() {
     if (busy) return;
@@ -65,6 +74,7 @@ export function Composer({
         <textarea
           id="assistant-input"
           name="question"
+          ref={textareaRef}
           rows={1}
           value={value}
           onChange={(event) => {
@@ -80,7 +90,7 @@ export function Composer({
           placeholder="Ask about a concept, an experiment, a circuit, a fault, or a calculation…"
           aria-describedby="assistant-input-hint"
           aria-invalid={error ? true : undefined}
-          className="max-h-40 min-h-[2.5rem] w-full resize-y bg-transparent px-2 py-1.5 text-[14px] leading-6 text-ink outline-none placeholder:text-ink-muted"
+          className="max-h-40 min-h-[2.5rem] w-full resize-none overflow-y-auto bg-transparent px-2 py-1.5 text-[14px] leading-6 text-ink outline-none placeholder:text-ink-muted"
         />
         <Button type="submit" size="md" disabled={busy || value.trim().length === 0}>
           <Send aria-hidden="true" className="size-4" />

@@ -20,13 +20,20 @@ import { SOLVERS } from "../../lib/circuits/solve";
  */
 
 describe("catalogue shape", () => {
-  it("holds the fifteen circuits the module claims", () => {
-    expect(CIRCUITS).toHaveLength(15);
+  it("holds the eighteen circuits the module claims", () => {
+    expect(CIRCUITS).toHaveLength(18);
   });
 
-  it("splits six basic and nine electronic circuits", () => {
+  it("exposes the R–2R DAC topology and waveform template", () => {
+    const dac = getCircuit("r2r-ladder-dac");
+    expect(dac?.topology?.terminals.map((terminal) => terminal.label)).toContain("D3..D0");
+    expect(dac?.visuals.waveform?.kind).toBe("r2r-dac");
+    expect(dac?.explore?.solver).toBe("r2r-dac");
+  });
+
+  it("splits six basic and twelve electronic circuits", () => {
     expect(CIRCUITS.filter((c) => c.category === "basic")).toHaveLength(6);
-    expect(CIRCUITS.filter((c) => c.category === "electronic")).toHaveLength(9);
+    expect(CIRCUITS.filter((c) => c.category === "electronic")).toHaveLength(12);
   });
 
   it("uses unique slugs", () => {
@@ -147,14 +154,14 @@ describe("every solver is reachable from the catalogue", () => {
     }
   });
 
-  it("gives all fifteen circuits an interactive control", () => {
-    expect(CIRCUITS.filter((circuit) => circuit.explore)).toHaveLength(15);
+  it("gives all eighteen circuits an interactive control", () => {
+    expect(CIRCUITS.filter((circuit) => circuit.explore)).toHaveLength(18);
   });
 });
 
 describe("search and filtering", () => {
   it("returns everything for an empty query", () => {
-    expect(filterCircuits("", "all")).toHaveLength(15);
+    expect(filterCircuits("", "all")).toHaveLength(18);
   });
 
   it("finds the zener regulator by name", () => {
@@ -182,7 +189,7 @@ describe("search and filtering", () => {
 
   it("filters by category", () => {
     expect(filterCircuits("", "basic")).toHaveLength(6);
-    expect(filterCircuits("", "electronic")).toHaveLength(9);
+    expect(filterCircuits("", "electronic")).toHaveLength(12);
     for (const result of filterCircuits("", "electronic")) {
       expect(result.category).toBe("electronic");
     }
@@ -194,9 +201,9 @@ describe("search and filtering", () => {
 
   it("counts each category", () => {
     const counts = categoryCounts();
-    expect(counts.all).toBe(15);
+    expect(counts.all).toBe(18);
     expect(counts.basic).toBe(6);
-    expect(counts.electronic).toBe(9);
+    expect(counts.electronic).toBe(12);
     expect(counts.basic + counts.electronic).toBe(counts.all);
   });
 

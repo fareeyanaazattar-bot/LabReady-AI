@@ -118,8 +118,8 @@ describe("observation table component", () => {
     expect(html).toContain("disabled");
   });
 
-  it("states that entries stay in the tab and nothing is uploaded", () => {
-    expect(html).toContain("cleared on reload");
+  it("states that entries are saved locally and nothing is uploaded", () => {
+    expect(html).toContain("saved locally in this browser");
     expect(html).toContain("Nothing is uploaded");
   });
 });
@@ -192,6 +192,7 @@ describe("experiment detail component", () => {
     for (const id of [
       "overview",
       "apparatus",
+      "components",
       "circuit",
       "theory",
       "setup",
@@ -202,6 +203,7 @@ describe("experiment detail component", () => {
       "result",
       "precautions",
       "viva",
+      "learning",
     ]) {
       expect(html).toContain(`id="${id}"`);
       expect(html).toContain(`href="#${id}"`);
@@ -239,6 +241,16 @@ describe("experiment detail component", () => {
         expect(html).toContain(variable.meaning);
       }
     }
+    expect(html).toContain("Try a calculation");
+    expect(html).toContain("theoretical calculations, not measurements");
+  });
+
+  it("renders the component explorer, local progress controls and learning check", () => {
+    expect(html).toContain("Component explorer");
+    expect(html).toContain("Learning progress");
+    expect(html).toContain("Mark sections as you study");
+    expect(html).toContain("Three viva prompts");
+    expect(html).toContain("I can explain the aim");
   });
 
   it("marks the worked example as illustrative", () => {
@@ -384,6 +396,44 @@ describe("student and imported experiment guides", () => {
     expect(html).toContain("Imported");
   });
 
+  it("labels a verified student card without calling it deterministic content", () => {
+    const html = render(
+      <ul>
+        <StudentExperimentCard
+          record={{ ...importedBridge, review: "verified", verifiedAt: "2026-12-16T10:00:00.000Z" }}
+          index={0}
+          confirming={false}
+          onEdit={() => {}}
+          onAskDelete={() => {}}
+          onCancelDelete={() => {}}
+          onDelete={async () => {}}
+        />
+      </ul>,
+    );
+
+    expect(html).toContain("Verified");
+    expect(html).not.toContain("Unverified");
+  });
+
+  it("renders a recovered verified imported circuit template", () => {
+    const importedR2r = {
+      ...importedBridge,
+      title: "R–2R Ladder DAC",
+      summary: "Convert a digital word into an analog voltage.",
+      circuitTemplate: "r2r-ladder-dac",
+      review: "verified" as const,
+      verifiedAt: "2026-12-17T10:00:00.000Z",
+      components: [
+        { name: "R–2R ladder", role: "binary weighted network" },
+        { name: "Operational amplifier", role: "summing amplifier" },
+      ],
+    };
+    const html = renderToStaticMarkup(<ExperimentDetail experiment={importedR2r} />);
+    expect(html).toContain("R–2R Ladder DAC");
+    expect(html).toContain("Open interactive explainer");
+    expect(html).toContain("D3");
+  });
+
   it("opens an unverified imported Bridge Rectifier experiment with its full content and source URLs", () => {
     const html = render(<ExperimentDetail experiment={importedBridge} />);
 
@@ -433,12 +483,41 @@ describe("student and imported experiment guides", () => {
         ready={true}
         error={null}
         record={importedBridge}
+        onAskVerify={() => {}}
+        onCancelVerify={() => {}}
+        onConfirmVerify={() => {}}
       />,
     );
     expect(loadedHtml).toContain("Bridge Rectifier");
     expect(loadedHtml).toContain("Unverified");
     expect(loadedHtml).toContain("Edit");
     expect(loadedHtml).toContain("Delete");
+    expect(loadedHtml).toContain("Verify Experiment");
+
+    const reviewHtml = render(
+      <StudentExperimentGuideView
+        slug={importedBridge.slug}
+        ready={true}
+        error={null}
+        record={importedBridge}
+        confirmingVerification
+        onCancelVerify={() => {}}
+        onConfirmVerify={() => {}}
+      />,
+    );
+    expect(reviewHtml).toContain("Review before verifying");
+    expect(reviewHtml).toContain("theory, components, circuit diagram");
+    expect(reviewHtml).toContain("source references");
+    expect(reviewHtml).toContain("Confirm verification");
+    expect(reviewHtml).not.toContain("Verified</span>");
+
+    const verifiedHtml = render(
+      <ExperimentDetail
+        experiment={{ ...importedBridge, review: "verified", verifiedAt: "2026-12-16T10:00:00.000Z" }}
+      />,
+    );
+    expect(verifiedHtml).toContain("Verified");
+    expect(verifiedHtml).not.toContain("Deterministic content");
 
     const missingHtml = render(
       <StudentExperimentGuideView

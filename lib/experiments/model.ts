@@ -1,4 +1,6 @@
 import { EXPERIMENTS } from "./index";
+import { CIRCUITS } from "@/lib/circuits";
+import { matchImportedCircuit } from "@/lib/circuits/template-matching";
 import type {
   ApparatusItem,
   ConnectionStep,
@@ -127,6 +129,10 @@ export type ExperimentRecord = ExperimentContent & {
   updatedAt: string;
   origin: ExperimentOrigin;
   review: ExperimentReview;
+  /** A validated circuit-catalogue template selected during import, if any. */
+  circuitTemplate?: string;
+  /** ISO 8601 timestamp written by the explicit verification workflow. */
+  verifiedAt?: string;
   /** For a student record: the curated experiment it was copied from. */
   basedOn?: string;
 };
@@ -232,6 +238,8 @@ export type ExperimentDraft = {
   /** Blank line between paragraphs. */
   theory: string;
   setupIntro: string;
+  /** Internal import metadata; the form does not let a model invent this. */
+  circuitTemplate: string;
   /** `From -> To`, one per line. */
   connections: string;
   /** One per line. */
@@ -281,6 +289,7 @@ export function emptyDraft(): ExperimentDraft {
     apparatus: "",
     theory: "",
     setupIntro: "",
+    circuitTemplate: "",
     connections: "",
     checks: "",
     components: "",
@@ -515,6 +524,10 @@ function isCuratedSlug(slug: string): boolean {
   return EXPERIMENTS.some((experiment) => experiment.slug === slug);
 }
 
+function isKnownCircuitTemplate(slug: string): boolean {
+  return CIRCUITS.some((circuit) => circuit.slug === slug);
+}
+
 function isSafeStudentSlug(slug: string): boolean {
   return /^student-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && !isCuratedSlug(slug);
 }
@@ -614,11 +627,17 @@ export function buildRecord(draft: ExperimentDraft, options: BuildOptions): Expe
     updatedAt: options.now,
     origin:
       existing?.origin === "imported" || options.origin === "imported" ? "imported" : "manual",
-    review: "unverified",
+    review: existing?.review === "verified" ? "verified" : "unverified",
   };
 
   if (draft.subject.trim().length > 0) record.subject = draft.subject.trim();
+  const circuitTemplate = draft.circuitTemplate.trim();
+  if (isKnownCircuitTemplate(circuitTemplate)) record.circuitTemplate = circuitTemplate;
+  else if (existing?.circuitTemplate && isKnownCircuitTemplate(existing.circuitTemplate)) {
+    record.circuitTemplate = existing.circuitTemplate;
+  }
   if (existing?.basedOn) record.basedOn = existing.basedOn;
+  if (existing?.verifiedAt) record.verifiedAt = existing.verifiedAt;
 
   return record;
 }
@@ -652,6 +671,7 @@ export function recordToDraft(record: ExperimentRecord): ExperimentDraft {
     ),
     theory: record.theory.map((section) => section.paragraphs.join("\n\n")).join("\n\n"),
     setupIntro: record.setup.intro,
+    circuitTemplate: record.circuitTemplate ?? "",
     connections: linesOf(record.setup.connections.map((step) => `${step.from} -> ${step.to}`)),
     checks: linesOf(record.setup.checks),
     components: linesOf(
@@ -716,6 +736,29 @@ function text(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value : fallback;
 }
 
+function storedTopologyEvidence(raw: Record<string, unknown>) {
+  const components = Array.isArray(raw.components)
+    ? raw.components.filter(isRecordObject).map((component) =>
+        [component.name, component.role, component.terminals].filter((value) => typeof value === "string").join(" "),
+      )
+    : [];
+  const connections = isRecordObject(raw.setup) && Array.isArray(raw.setup.connections)
+    ? raw.setup.connections.filter(isRecordObject).map((connection) =>
+        [connection.from, connection.to].filter((value) => typeof value === "string").join(" "),
+      )
+    : [];
+  const theory = Array.isArray(raw.theory)
+    ? raw.theory.filter(isRecordObject).flatMap((section) => strings(section.paragraphs))
+    : [];
+
+  return {
+    components,
+    connections,
+    theory,
+    summary: text(raw.summary),
+  };
+}
+
 /**
  * Read a stored record back.
  *
@@ -741,6 +784,21 @@ export function parseRecord(raw: unknown): ExperimentRecord | null {
   const origin: ExperimentOrigin = raw.origin === "imported" ? "imported" : "manual";
   const storedSlug = text(raw.slug);
   const slug = isSafeStudentSlug(storedSlug) ? storedSlug : studentSlug(id);
+  const verifiedAt =
+    (raw.origin === "imported" || raw.origin === "manual") &&
+    raw.review === "verified" &&
+    typeof raw.verifiedAt === "string" &&
+    !Number.isNaN(new Date(raw.verifiedAt).getTime())
+      ? raw.verifiedAt
+      : undefined;
+  const storedTemplate =
+    typeof raw.circuitTemplate === "string" && isKnownCircuitTemplate(raw.circuitTemplate)
+      ? raw.circuitTemplate
+      : undefined;
+  const recoveredTemplate =
+    !storedTemplate
+      ? matchImportedCircuit(storedTopologyEvidence(raw))?.slug
+      : undefined;
 
   return {
     id,
@@ -855,6 +913,10 @@ export function parseRecord(raw: unknown): ExperimentRecord | null {
     createdAt: text(raw.createdAt, CURATED_REVISED_AT),
     updatedAt: text(raw.updatedAt, CURATED_REVISED_AT),
     origin,
-    review: "unverified",
+    review: verifiedAt ? "verified" : "unverified",
+    ...(storedTemplate || recoveredTemplate
+      ? { circuitTemplate: storedTemplate ?? recoveredTemplate }
+      : {}),
+    ...(verifiedAt ? { verifiedAt } : {}),
   };
 }

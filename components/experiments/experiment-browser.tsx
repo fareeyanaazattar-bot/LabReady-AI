@@ -94,7 +94,11 @@ export function StudentExperimentCard({
           <Badge tone="teal">{categoryLabel(record.category)}</Badge>
           <Badge tone="accent">Yours</Badge>
           {record.origin === "imported" && <Badge tone="neutral">Imported</Badge>}
-          <Badge tone="warn">Unverified</Badge>
+          {record.review === "verified" ? (
+            <Badge tone="success">Verified</Badge>
+          ) : (
+            <Badge tone="warn">Unverified</Badge>
+          )}
         </div>
 
         <h3 className="mt-3.5 text-[15px] font-semibold leading-snug tracking-tight text-ink">

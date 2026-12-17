@@ -3,6 +3,12 @@ import type { ReactNode } from "react";
 import { ArrowLeft, ArrowRight, ExternalLink, Info, ShieldAlert, Sigma } from "lucide-react";
 
 import { ObservationTable } from "@/components/experiments/observation-table";
+import {
+  ComponentExplorer,
+  ExperimentProgress,
+  FormulaCalculator,
+  LearningCheck,
+} from "@/components/experiments/experiment-interactions";
 import { PrintButton } from "@/components/experiments/print-button";
 import { ExperimentVivaQuiz } from "@/components/experiments/experiment-viva-quiz";
 import { VivaFootnote, VivaList } from "@/components/experiments/viva-list";
@@ -32,6 +38,7 @@ import type { ExperimentRecord } from "@/lib/experiments/model";
 const BASE_SECTIONS = [
   { id: "overview", label: "Overview" },
   { id: "apparatus", label: "Apparatus" },
+  { id: "components", label: "Component explorer" },
   { id: "circuit", label: "Circuit diagram" },
   { id: "theory", label: "Theory" },
   { id: "setup", label: "Circuit & setup" },
@@ -43,6 +50,7 @@ const BASE_SECTIONS = [
   { id: "precautions", label: "Precautions" },
   { id: "viva", label: "Viva" },
   { id: "quiz", label: "Viva Quiz" },
+  { id: "learning", label: "Learning check" },
 ] as const;
 
 const SOURCES_SECTION = { id: "sources", label: "Sources" } as const;
@@ -116,13 +124,18 @@ export function ExperimentDetail({
   const isRecord = "origin" in experiment;
   const origin = isRecord ? experiment.origin : "curated";
   const isStudent = origin !== "curated";
-  const isVerified = origin === "curated" && (!isRecord || experiment.review === "verified");
+  const isVerified = !isRecord || experiment.review === "verified";
   const showSources = isStudent || (isRecord && experiment.sources.length > 0);
   const sections = showSources ? [...BASE_SECTIONS, SOURCES_SECTION] : [...BASE_SECTIONS];
 
   // Only circuits that actually exist are offered; a broken link would be worse
   // than no link at all.
-  const linkedCircuits = circuitsForExperiment(experiment.slug)
+  const importedTemplate =
+    isRecord && experiment.review === "verified" && experiment.circuitTemplate
+      ? [experiment.circuitTemplate]
+      : [];
+  const linkedCircuits = [...circuitsForExperiment(experiment.slug), ...importedTemplate]
+    .filter((slug, index, slugs) => slugs.indexOf(slug) === index)
     .map((slug) => getCircuit(slug))
     .filter((circuit) => circuit !== undefined);
 
@@ -160,7 +173,9 @@ export function ExperimentDetail({
                 <Badge tone="neutral">{experiment.subject}</Badge>
               )}
               {isVerified ? (
-                <Badge tone="accent">Deterministic content</Badge>
+                <Badge tone={origin === "curated" ? "accent" : "success"}>
+                  {origin === "curated" ? "Deterministic content" : "Verified"}
+                </Badge>
               ) : (
                 <>
                   <Badge tone="accent">
@@ -215,6 +230,11 @@ export function ExperimentDetail({
               </div>
             </dl>
           </div>
+
+          <ExperimentProgress
+            slug={experiment.slug}
+            items={sections.filter((section) => section.id !== "sources").map((section) => ({ id: section.id, label: section.label }))}
+          />
         </header>
 
         <div className="grid gap-7 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start">
@@ -294,6 +314,18 @@ export function ExperimentDetail({
               )}
             </section>
 
+            <section id="components" className="scroll-mt-24">
+              <SectionHeading id="components" index={step("components")} title="Component explorer" />
+              <div className="mt-4 flex flex-col gap-3">
+                <p className="text-sm leading-6 text-ink-soft">Expand each item to review its purpose, known specification and the consequences of an incorrect connection.</p>
+                <ComponentExplorer
+                  items={isRecord && experiment.components && experiment.components.length > 0
+                    ? experiment.components.map((component) => ({ ...component }))
+                    : experiment.apparatus}
+                />
+              </div>
+            </section>
+
             <section id="circuit" className="scroll-mt-24">
               <SectionHeading
                 id="circuit"
@@ -304,6 +336,8 @@ export function ExperimentDetail({
                     ? `${experiment.circuitAnalysis.scenes.length} verified configurations`
                     : linkedCircuits.length
                     ? `${linkedCircuits.length} verified schematic${linkedCircuits.length === 1 ? "" : "s"}`
+                    : isRecord && experiment.circuitTemplate
+                    ? "available after verification"
                     : "not available"
                 }
               />
@@ -371,12 +405,14 @@ export function ExperimentDetail({
                 ) : (
                   <div className="rounded-xl border border-dashed border-warn/50 bg-warn-soft px-4 py-3.5">
                     <p className="text-sm font-medium text-warn-ink">
-                      No verified circuit diagram is available for this experiment.
+                      {isRecord && experiment.circuitTemplate
+                        ? "A validated circuit template is waiting for experiment verification."
+                        : "No verified circuit diagram is available for this experiment."}
                     </p>
                     <p className="mt-1 text-xs leading-5 text-ink-soft">
-                      The written connection list below is retained, but a different
-                      circuit is not substituted where the catalogue has no matching
-                      schematic.
+                      {isRecord && experiment.circuitTemplate
+                        ? "Review the connections, component terminals and source references before verifying; the deterministic diagram and its waveform modes will then be available."
+                        : "The written connection list below is retained, but a different circuit is not substituted where the catalogue has no matching schematic."}
                     </p>
                   </div>
                 )}
@@ -702,6 +738,8 @@ export function ExperimentDetail({
                   </div>
                 )}
 
+                <FormulaCalculator formulas={experiment.formulas} />
+
                 {experiment.formulas.length === 0 && calculations.length === 0 && (
                   <EmptySectionNote message="No formulas or calculation lines were added to this experiment." />
                 )}
@@ -762,7 +800,7 @@ export function ExperimentDetail({
               {experiment.observations.length > 0 ? (
                 <div className="mt-4 flex flex-col gap-7">
                   {experiment.observations.map((table, index) => (
-                    <ObservationTable key={`${index}-${table.caption}`} table={table} index={index} />
+                    <ObservationTable key={`${index}-${table.caption}`} table={table} index={index} storageKey={`${experiment.slug}:${index}`} />
                   ))}
                 </div>
               ) : (
@@ -853,6 +891,13 @@ export function ExperimentDetail({
                     No experiment-specific quiz questions are available for this record yet. The viva question-and-answer material above remains available.
                   </p>
                 )}
+              </div>
+            </section>
+
+            <section id="learning" className="scroll-mt-24">
+              <SectionHeading id="learning" index={step("learning")} title="Learning check" hint="5 concepts · 3 viva prompts" />
+              <div className="mt-4">
+                <LearningCheck questions={experiment.vivaQuiz ?? []} viva={experiment.viva} />
               </div>
             </section>
 

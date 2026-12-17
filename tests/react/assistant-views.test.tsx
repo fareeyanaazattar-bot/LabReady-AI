@@ -62,8 +62,15 @@ describe("the chat shell", () => {
   );
 
   it("opens with a welcome that says what the module answers from", () => {
-    expect(html).toContain("Ask about your lab work");
+    expect(html).toContain("What would you like to learn today?");
     expect(html).toContain("No language model is connected");
+  });
+
+  it("provides the conversation workspace controls", () => {
+    expect(html).toContain("New Chat");
+    expect(html).toContain("Search Conversations");
+    expect(html).toContain("Collapse sidebar");
+    expect(html).toContain('aria-label="Conversation history"');
   });
 
   it("labels the provider honestly", () => {
@@ -78,9 +85,8 @@ describe("the chat shell", () => {
     }
   });
 
-  it("starts empty: nothing to clear and nothing to send", () => {
-    expect(count(html, 'disabled=""')).toBe(2);
-    expect(html).toContain("Clear");
+  it("starts empty with a disabled send button", () => {
+    expect(count(html, 'disabled=""')).toBe(1);
     expect(html).toContain("Send");
   });
 
@@ -148,7 +154,7 @@ describe("an answer in the transcript", () => {
     const message = assistantMessage(
       "Calculate current when voltage is 12 V and resistance is 1 kΩ",
     );
-    const html = render(<AssistantMessageView message={message} onFollowUp={noop} />);
+    const html = render(<AssistantMessageView message={message} onFollowUp={noop} onRetry={noop} />);
 
     expect(html).toContain('data-role="assistant"');
     expect(html).toContain('data-intent="calculation"');
@@ -162,7 +168,7 @@ describe("an answer in the transcript", () => {
 
   it("renders a viva answer with the question and its answer", () => {
     const message = assistantMessage("Give me viva questions about rectifiers");
-    const html = render(<AssistantMessageView message={message} onFollowUp={noop} />);
+    const html = render(<AssistantMessageView message={message} onFollowUp={noop} onRetry={noop} />);
 
     expect(html).toContain('data-intent="viva"');
     expect(html).toContain('data-block="viva"');
@@ -179,12 +185,14 @@ describe("an answer in the transcript", () => {
 
   it("offers the follow-ups as buttons and the sources as links", () => {
     const message = assistantMessage("Explain Ohm's Law");
-    const html = render(<AssistantMessageView message={message} onFollowUp={noop} />);
+    const html = render(<AssistantMessageView message={message} onFollowUp={noop} onRetry={noop} />);
 
     expect(html).toContain("Ask next");
     expect(html).toContain("Go deeper");
     expect(html).toContain('href="/viva"');
     expect(count(html, "<button")).toBeGreaterThan(0);
+    expect(html).toContain("Copy answer");
+    expect(html).toContain("Retry response");
   });
 
   it("renders nothing at all without an answer", () => {

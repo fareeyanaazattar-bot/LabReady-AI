@@ -173,11 +173,13 @@ export function CameraDiagnosis() {
   const [recording, setRecording] = useState(false);
   const [recordingStartedAt, setRecordingStartedAt] = useState<number | null>(null);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const [dropActive, setDropActive] = useState(false);
 
   const experimentSelectId = useId();
   const customExperimentId = useId();
   const componentNameId = useId();
-  const uploadId = useId();
+  const photoUploadId = useId();
+  const videoUploadId = useId();
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -532,12 +534,12 @@ export function CameraDiagnosis() {
   async function handleUpload(files: FileList | null) {
     if (!files) return;
     for (const file of Array.from(files)) {
-      if (file.type.startsWith("image/")) {
+      if (["image/jpeg", "image/png", "image/webp"].includes(file.type.toLowerCase())) {
         addEvidence(file, "photo");
-      } else if (file.type.startsWith("video/")) {
+      } else if (["video/mp4", "video/webm"].includes(file.type.toLowerCase())) {
         addEvidence(file, "video");
       } else {
-        setCaptureError(`${file.name} is not a supported image or video file.`);
+        setCaptureError(`${file.name} is not supported. Use JPEG, PNG or WebP photographs, or MP4/WebM video.`);
       }
     }
   }
@@ -1157,24 +1159,32 @@ export function CameraDiagnosis() {
                   <li>Move slowly; do not touch a powered circuit.</li>
                 </ul>
               </div>
-              <label
-                htmlFor={uploadId}
-                className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-accent/40 bg-accent-soft px-3 py-3 text-xs font-medium text-accent-strong transition-colors hover:border-accent"
+              <div
+                className={cn(
+                  "flex flex-col gap-2 rounded-xl border border-dashed px-3 py-3 transition-colors",
+                  dropActive ? "border-accent bg-accent-soft" : "border-accent/40 bg-accent-soft/60",
+                )}
+                onDragOver={(event) => { event.preventDefault(); setDropActive(true); }}
+                onDragLeave={() => setDropActive(false)}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  setDropActive(false);
+                  void handleUpload(event.dataTransfer.files);
+                }}
               >
-                <Upload aria-hidden="true" className="size-4" />
-                Upload existing photo or video
-                <input
-                  id={uploadId}
-                  type="file"
-                  accept="image/*,video/*"
-                  multiple
-                  onChange={(event) => {
-                    void handleUpload(event.target.files);
-                    event.currentTarget.value = "";
-                  }}
-                  className="sr-only"
-                />
-              </label>
+                <p className="text-center text-[11px] font-medium text-accent-strong">Drop photographs or videos here</p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <label htmlFor={photoUploadId} className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-accent/40 bg-panel px-3 py-2 text-xs font-medium text-accent-strong hover:border-accent">
+                    <Upload aria-hidden="true" className="size-3.5" /> Upload Photograph
+                    <input id={photoUploadId} type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => { void handleUpload(event.target.files); event.currentTarget.value = ""; }} className="sr-only" />
+                  </label>
+                  <label htmlFor={videoUploadId} className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-accent/40 bg-panel px-3 py-2 text-xs font-medium text-accent-strong hover:border-accent">
+                    <Video aria-hidden="true" className="size-3.5" /> Upload Video
+                    <input id={videoUploadId} type="file" accept="video/mp4,video/webm" multiple onChange={(event) => { void handleUpload(event.target.files); event.currentTarget.value = ""; }} className="sr-only" />
+                  </label>
+                </div>
+                <p className="text-center text-[10px] text-ink-muted">JPEG, PNG, WebP · MP4, WebM · size limits apply</p>
+              </div>
             </aside>
           </div>
 

@@ -3,9 +3,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { PracticeSession } from "@/components/viva/practice-session";
 import { PracticeSetup } from "@/components/viva/practice-setup";
 import { PracticeSummary } from "@/components/viva/practice-summary";
+import { QuizSession } from "@/components/viva/quiz-session";
 import { QuestionBrowser } from "@/components/viva/question-browser";
 import { QuestionCard } from "@/components/viva/question-card";
-import { QUESTIONS, getQuestion } from "@/lib/viva";
+import { QUESTIONS, buildQuizQuestions, getQuestion } from "@/lib/viva";
 
 import { describe, expect, it } from "../support/harness";
 
@@ -246,5 +247,27 @@ describe("practice summary", () => {
     expect(empty).toContain("Session ended before any question");
     expect(empty).toContain("No questions were marked");
     expect(empty).not.toContain("of attempted questions marked correct");
+  });
+});
+
+describe("quiz session", () => {
+  const quiz = buildQuizQuestions(QUESTIONS.slice(0, 2));
+
+  it("hides answers while presenting MCQ navigation and submission", () => {
+    const html = render(<QuizSession questions={quiz} onExit={noop} />);
+    expect(html).toContain("Quiz mode");
+    expect(html).toContain("Question 1 of 2");
+    expect(html).toContain("Submit quiz");
+    expect(html).toContain("Previous");
+    expect(html).toContain("Next");
+    expect(html).toContain('role="radiogroup"');
+    expect(html).not.toContain("Correct answer:");
+    expect(html).not.toContain("Your answer:");
+  });
+
+  it("exposes a deterministic progress value for the current question", () => {
+    const html = render(<QuizSession questions={quiz} onExit={noop} />);
+    expect(html).toContain("aria-label=\"Quiz progress\"");
+    expect(html).toContain('aria-valuenow="50"');
   });
 });

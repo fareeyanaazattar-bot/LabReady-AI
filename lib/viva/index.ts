@@ -7,6 +7,10 @@ import type {
   SessionRecord,
   SessionSummary,
   SubjectTopic,
+  QuizAnswer,
+  QuizQuestion,
+  QuizScore,
+  QuizOption,
   VivaDifficulty,
   VivaQuestion,
   VivaSubject,
@@ -221,6 +225,81 @@ export function selectQuestions(
   }
 
   return shuffled.slice(0, wanted);
+}
+
+function stableRandom(seed: string): () => number {
+  let value = 2166136261;
+  for (const character of seed) value = Math.imul(value ^ character.charCodeAt(0), 16777619);
+  return () => {
+    value += 0x6d2b79f5;
+    let result = value;
+    result = Math.imul(result ^ (result >>> 15), result | 1);
+    result ^= result + Math.imul(result ^ (result >>> 7), result | 61);
+    return ((result ^ (result >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffleOptions(options: readonly QuizOption[], random: () => number): readonly QuizOption[] {
+  const shuffled = [...options];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(random() * (index + 1));
+    [shuffled[index], shuffled[swap]] = [shuffled[swap], shuffled[index]];
+  }
+  return shuffled;
+}
+
+/** Build deterministic four-option MCQs from the reviewed Viva answer bank. */
+export function buildQuizQuestions(
+  questions: readonly VivaQuestion[],
+  source: readonly VivaQuestion[] = QUESTIONS,
+): readonly QuizQuestion[] {
+  return questions.flatMap((question) => {
+    const related = source.filter((candidate) => candidate.id !== question.id);
+    const candidates = [
+      ...related.filter((candidate) => candidate.subject === question.subject && candidate.topic === question.topic),
+      ...related.filter((candidate) => candidate.subject === question.subject && candidate.topic !== question.topic),
+      ...related.filter((candidate) => candidate.subject !== question.subject),
+    ];
+    const distractors: VivaQuestion[] = [];
+    const seen = new Set([question.answer]);
+    for (const candidate of candidates) {
+      if (seen.has(candidate.answer)) continue;
+      seen.add(candidate.answer);
+      distractors.push(candidate);
+      if (distractors.length === 3) break;
+    }
+    if (distractors.length < 3) return [];
+    const options = shuffleOptions(
+      [
+        { id: "correct", text: question.answer },
+        ...distractors.map((candidate, index) => ({ id: `distractor-${index + 1}`, text: candidate.answer })),
+      ],
+      stableRandom(question.id),
+    );
+    return [{ question, options, correctOptionId: "correct" }];
+  });
+}
+
+/** Score a submitted quiz deterministically; unanswered questions are wrong. */
+export function scoreQuiz(
+  questions: readonly QuizQuestion[],
+  answers: readonly QuizAnswer[],
+  passPercent = 60,
+): QuizScore {
+  const answerMap = new Map(answers.map((answer) => [answer.questionId, answer.optionId]));
+  const correct = questions.filter((entry) => answerMap.get(entry.question.id) === entry.correctOptionId).length;
+  const answered = questions.filter((entry) => answerMap.has(entry.question.id)).length;
+  const total = questions.length;
+  const percent = total === 0 ? 0 : Math.round((correct / total) * 100);
+  return {
+    total,
+    answered,
+    correct,
+    incorrect: answered - correct,
+    unanswered: total - answered,
+    percent,
+    passed: total > 0 && percent >= passPercent,
+  };
 }
 
 /**

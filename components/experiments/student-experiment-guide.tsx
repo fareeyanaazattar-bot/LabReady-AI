@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft, FlaskConical, Loader2, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, FlaskConical, Loader2, Pencil, ShieldCheck, Trash2 } from "lucide-react";
 
 import { AddExperiment } from "@/components/experiments/add-experiment";
 import { ExperimentDetail } from "@/components/experiments/experiment-detail";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { findRecordBySlugOrId } from "@/lib/experiments/access";
 import type { ExperimentRecord } from "@/lib/experiments/model";
 import { useStudentExperiments } from "@/lib/experiments/store";
@@ -28,12 +29,17 @@ export function StudentExperimentGuideView({
   notice = "",
   editing = false,
   confirmingDelete = false,
+  confirmingVerification = false,
+  verifying = false,
   onStartEdit,
   onCloseEdit,
   onSaved,
   onAskDelete,
   onCancelDelete,
   onConfirmDelete,
+  onAskVerify,
+  onCancelVerify,
+  onConfirmVerify,
 }: {
   slug: string;
   ready: boolean;
@@ -42,12 +48,17 @@ export function StudentExperimentGuideView({
   notice?: string;
   editing?: boolean;
   confirmingDelete?: boolean;
+  confirmingVerification?: boolean;
+  verifying?: boolean;
   onStartEdit?: () => void;
   onCloseEdit?: () => void;
   onSaved?: (message: string) => void;
   onAskDelete?: () => void;
   onCancelDelete?: () => void;
   onConfirmDelete?: () => Promise<void> | void;
+  onAskVerify?: () => void;
+  onCancelVerify?: () => void;
+  onConfirmVerify?: () => Promise<void> | void;
 }) {
   if (!ready) {
     return (
@@ -132,6 +143,12 @@ export function StudentExperimentGuideView({
         </>
       ) : (
         <>
+          {record.review !== "verified" && record.origin !== "curated" && onAskVerify && (
+            <Button size="sm" onClick={onAskVerify}>
+              <ShieldCheck aria-hidden="true" className="size-3.5" />
+              Verify Experiment
+            </Button>
+          )}
           <Button variant="secondary" size="sm" onClick={onStartEdit}>
             <Pencil aria-hidden="true" className="size-3.5" />
             Edit
@@ -160,6 +177,42 @@ export function StudentExperimentGuideView({
 
       <ExperimentDetail experiment={record} actions={actions} />
 
+      {confirmingVerification && onCancelVerify && onConfirmVerify && (
+        <Dialog
+          open
+          onClose={onCancelVerify}
+          title="Review before verifying"
+          description="Verification is separate from editing and changes only this experiment's review status."
+        >
+          <div className="flex flex-col gap-4">
+            <p className="text-sm leading-6 text-ink-soft">
+              Confirm that you have checked this experiment against your lab materials before
+              marking it verified. In particular, review the theory, components, circuit diagram,
+              procedure, and source references.
+            </p>
+            <ul className="flex flex-col gap-2 rounded-xl border border-line bg-surface-2 px-4 py-3 text-sm leading-6 text-ink-soft">
+              <li>The theory and formulas are accurate.</li>
+              <li>The components and circuit diagram match the intended setup.</li>
+              <li>The procedure and safety limits are suitable for the bench.</li>
+              <li>The source references are relevant and trustworthy.</li>
+            </ul>
+            <p className="text-xs leading-5 text-ink-muted">
+              This does not change the experiment content or its source metadata. You can still
+              edit it later; editing will preserve this verification status.
+            </p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="secondary" onClick={onCancelVerify} disabled={verifying}>
+                Cancel
+              </Button>
+              <Button onClick={onConfirmVerify} disabled={verifying}>
+                <ShieldCheck aria-hidden="true" className="size-4" />
+                {verifying ? "Verifying…" : "Confirm verification"}
+              </Button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+
       {editing && onCloseEdit && onSaved && (
         <AddExperiment record={record} onClose={onCloseEdit} onSaved={onSaved} />
       )}
@@ -172,6 +225,8 @@ export function StudentExperimentGuide({ slug }: { slug: string }) {
   const student = useStudentExperiments();
   const [editing, setEditing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [confirmingVerification, setConfirmingVerification] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const [notice, setNotice] = useState("");
 
   const record = findRecordBySlugOrId(slug, student.records);
@@ -191,6 +246,8 @@ export function StudentExperimentGuide({ slug }: { slug: string }) {
       notice={notice}
       editing={editing}
       confirmingDelete={confirmingDelete}
+      confirmingVerification={confirmingVerification}
+      verifying={verifying}
       onStartEdit={() => setEditing(true)}
       onCloseEdit={() => setEditing(false)}
       onSaved={(message) => {
@@ -210,6 +267,19 @@ export function StudentExperimentGuide({ slug }: { slug: string }) {
         setNotice(
           `“${record.title}” was removed for this visit, but this browser refused the delete.`,
         );
+      }}
+      onAskVerify={() => setConfirmingVerification(true)}
+      onCancelVerify={() => setConfirmingVerification(false)}
+      onConfirmVerify={async () => {
+        if (!record || record.origin === "curated") return;
+        setVerifying(true);
+        try {
+          const result = await student.verify(record.id);
+          setConfirmingVerification(false);
+          setNotice(result.message);
+        } finally {
+          setVerifying(false);
+        }
       }}
     />
   );

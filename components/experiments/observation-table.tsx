@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { RotateCcw, Table2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Minus, Plus, RotateCcw, Save, Table2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import type { ObservationTable as ObservationTableModel } from "@/lib/experiments";
@@ -10,11 +10,8 @@ import type { ObservationTable as ObservationTableModel } from "@/lib/experiment
  * An editable observation table.
  *
  * The table ships empty: nothing here is a measurement, and the component will
- * never invent one. Values live in component state only — they are not sent
- * anywhere, not written to storage, and are cleared when the page is reloaded.
- * That is a deliberate limit rather than an oversight: the app has no backend
- * and no account, so persisting a student's readings would be a promise it
- * could not keep across devices.
+ * never invent one. Values are saved only to this browser's local storage; they
+ * are not uploaded or synchronised across devices.
  */
 
 function cellKey(row: number, column: string): string {
@@ -24,12 +21,51 @@ function cellKey(row: number, column: string): string {
 export function ObservationTable({
   table,
   index,
+  storageKey,
 }: {
   table: ObservationTableModel;
   /** Distinguishes the tables on one page for labels and DOM ids. */
   index: number;
+  /** Stable experiment-specific key for local persistence. */
+  storageKey?: string;
 }) {
   const [values, setValues] = useState<Record<string, string>>({});
+  const [rowCount, setRowCount] = useState(table.rows);
+  const [hydrated, setHydrated] = useState(false);
+
+  const persistenceKey = storageKey ? `labready:observations:${storageKey}` : null;
+
+  useEffect(() => {
+    if (!persistenceKey) {
+      const timer = window.setTimeout(() => setHydrated(true), 0);
+      return () => window.clearTimeout(timer);
+    }
+    const timer = window.setTimeout(() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(persistenceKey) ?? "null") as {
+          values?: Record<string, string>;
+          rowCount?: number;
+        } | null;
+        if (saved?.values && typeof saved.values === "object") setValues(saved.values);
+        if (typeof saved?.rowCount === "number" && saved.rowCount >= 1 && saved.rowCount <= 50) {
+          setRowCount(Math.floor(saved.rowCount));
+        }
+      } catch {
+        // The table remains usable when local storage is unavailable.
+      }
+      setHydrated(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [persistenceKey]);
+
+  useEffect(() => {
+    if (!hydrated || !persistenceKey) return;
+    try {
+      localStorage.setItem(persistenceKey, JSON.stringify({ values, rowCount }));
+    } catch {
+      // Saving is best effort; readings remain in the current page.
+    }
+  }, [hydrated, persistenceKey, rowCount, values]);
 
   const filled = Object.values(values).filter((value) => value.trim().length > 0).length;
 
@@ -39,6 +75,10 @@ export function ObservationTable({
 
   function reset() {
     setValues({});
+  }
+
+  function changeRows(delta: number) {
+    setRowCount((current) => Math.min(50, Math.max(1, current + delta)));
   }
 
   const captionId = `observation-${index}-caption`;
@@ -58,15 +98,17 @@ export function ObservationTable({
           <span className="font-mono text-[11px] text-ink-muted">
             {filled === 0 ? "empty" : `${filled} filled`}
           </span>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={reset}
-            disabled={filled === 0}
-          >
+          <Button type="button" variant="secondary" size="sm" onClick={reset} disabled={filled === 0}>
             <RotateCcw aria-hidden="true" className="size-3.5" />
             Reset
+          </Button>
+          <Button type="button" variant="secondary" size="sm" onClick={() => changeRows(1)} disabled={rowCount >= 50}>
+            <Plus aria-hidden="true" className="size-3.5" />
+            Add row
+          </Button>
+          <Button type="button" variant="secondary" size="sm" onClick={() => changeRows(-1)} disabled={rowCount <= 1}>
+            <Minus aria-hidden="true" className="size-3.5" />
+            Remove row
           </Button>
         </div>
       </div>
@@ -101,7 +143,7 @@ export function ObservationTable({
             </tr>
           </thead>
           <tbody>
-            {Array.from({ length: table.rows }, (_, row) => (
+            {Array.from({ length: rowCount }, (_, row) => (
               <tr key={row} className="border-t border-line">
                 <th
                   scope="row"
@@ -143,8 +185,9 @@ export function ObservationTable({
         </ul>
       )}
 
-      <p className="text-[11px] leading-5 text-ink-muted">
-        Your entries stay in this tab and are cleared on reload. Nothing is uploaded
+      <p className="flex items-center gap-1.5 text-[11px] leading-5 text-ink-muted">
+        <Save aria-hidden="true" className="size-3" />
+        Your entries and row count are saved locally in this browser. Nothing is uploaded
         and no reading is filled in for you.
       </p>
     </div>

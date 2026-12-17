@@ -1036,6 +1036,132 @@ function rcFilter(kind: "low-pass" | "high-pass"): Solver {
 const lowPass = rcFilter("low-pass");
 const highPass = rcFilter("high-pass");
 
+const astable555: Solver = (v) => {
+  const supply = v.supply;
+  const ra = v.ra * 1e3;
+  const rb = v.rb * 1e3;
+  const capacitance = v.c;
+  const invalid = requirePositive([
+    ["The supply voltage", supply],
+    ["R_A", ra],
+    ["R_B", rb],
+    ["The timing capacitance", capacitance],
+  ]);
+  if (invalid) return { ok: false, error: invalid };
+
+  const highTime = Math.LN2 * (ra + rb) * capacitance * 1e-6;
+  const lowTime = Math.LN2 * rb * capacitance * 1e-6;
+  const period = highTime + lowTime;
+  const frequency = 1 / period;
+  const duty = (highTime / period) * 100;
+
+  return {
+    ok: true,
+    primary: makeValue("f", "Oscillation frequency", frequency, "Hz"),
+    others: [
+      makeValue("t_H", "Pin 3 high time", highTime, "s"),
+      makeValue("t_L", "Pin 3 low time", lowTime, "s"),
+      percentValue("D", "Duty cycle", duty),
+      makeValue("T", "Period", period, "s"),
+      makeValue("V_H", "Capacitor high threshold", (2 * supply) / 3, "V"),
+      makeValue("V_L", "Capacitor low threshold", supply / 3, "V"),
+    ],
+    steps: [
+      {
+        label: "High interval",
+        formula: "t_H = 0.693(R_A + R_B)C",
+        substitution: `t_H = 0.693 × (${fR(ra)} + ${fR(rb)}) × ${fF(capacitance * 1e-6)}`,
+        result: `t_H = ${fS(highTime)}`,
+      },
+      {
+        label: "Low interval",
+        formula: "t_L = 0.693 R_B C",
+        substitution: `t_L = 0.693 × ${fR(rb)} × ${fF(capacitance * 1e-6)}`,
+        result: `t_L = ${fS(lowTime)}`,
+      },
+      {
+        label: "Frequency",
+        formula: "f = 1 / (t_H + t_L) = 1.44 / ((R_A + 2R_B)C)",
+        substitution: `f = 1 / (${fS(highTime)} + ${fS(lowTime)})`,
+        result: `f = ${formatEngineering(frequency, "Hz")}`,
+      },
+      {
+        label: "Duty cycle",
+        formula: "D = t_H / (t_H + t_L)",
+        substitution: `D = ${fS(highTime)} / ${fS(period)}`,
+        result: `${formatNumber(duty, 3)} %`,
+      },
+    ],
+    note: "The ideal timing model assumes the capacitor reaches the 555's 1/3 VCC and 2/3 VCC thresholds and that RA, RB and C are positive. Real output swing and capacitor tolerance add error.",
+  };
+};
+
+const r2rDac: Solver = (v) => {
+  const vref = v.vref;
+  const d3 = v.d3;
+  const d2 = v.d2;
+  const d1 = v.d1;
+  const d0 = v.d0;
+  const invalid = requirePositive([["The reference voltage", vref]]);
+  if (invalid) return { ok: false, error: invalid };
+  const bits = [d3, d2, d1, d0];
+  if (bits.some((bit) => bit !== 0 && bit !== 1)) {
+    return { ok: false, error: "Each DAC input bit must be 0 or 1." };
+  }
+  const code = d3 * 8 + d2 * 4 + d1 * 2 + d0;
+  const output = -(vref * code) / 16;
+  return {
+    ok: true,
+    primary: makeValue("V_OUT", "Analog DAC output", output, "V"),
+    others: [
+      makeValue("code", "Digital code", code, "count"),
+      makeValue("LSB", "Ideal LSB step", vref / 16, "V"),
+    ],
+    steps: [
+      {
+        label: "Digital code",
+        formula: "N = 8D₃ + 4D₂ + 2D₁ + D₀",
+        substitution: `N = 8×${d3} + 4×${d2} + 2×${d1} + ${d0}`,
+        result: `N = ${code}`,
+      },
+      {
+        label: "Output voltage",
+        formula: "V_OUT = −V_REF × N / 2⁴",
+        substitution: `V_OUT = −${fV(vref)} × ${code} / 16`,
+        result: `V_OUT = ${fV(output)}`,
+      },
+    ],
+    note: "This is the ideal inverting R–2R model with R_F = R. Switch resistance, op-amp offset, ladder mismatch and output loading are not measured by this calculation.",
+  };
+};
+
+const monostable555: Solver = (v) => {
+  const supply = v.supply;
+  const resistance = v.r * 1e3;
+  const capacitance = v.c * 1e-6;
+  const invalid = requirePositive([
+    ["The supply voltage", supply],
+    ["The timing resistance", resistance],
+    ["The timing capacitance", capacitance],
+  ]);
+  if (invalid) return { ok: false, error: invalid };
+  const width = 1.1 * resistance * capacitance;
+  return {
+    ok: true,
+    primary: makeValue("t_W", "Output pulse width", width, "s"),
+    others: [makeValue("V_H", "Output high level", supply, "V"), makeValue("V_T", "Threshold", (2 * supply) / 3, "V")],
+    steps: [
+      {
+        label: "Pulse width",
+        formula: "t_W = 1.1 R C",
+        substitution: `t_W = 1.1 × ${fR(resistance)} × ${fF(capacitance)}`,
+        result: `t_W = ${fS(width)}`,
+      },
+    ],
+    note: "The ideal monostable pulse width begins after the trigger and ends when the timing capacitor reaches 2/3 VCC.",
+  };
+};
+
 export const SOLVERS: Record<SolverId, Solver> = {
   series,
   parallel,
@@ -1052,6 +1178,9 @@ export const SOLVERS: Record<SolverId, Solver> = {
   "non-inverting": nonInverting,
   "low-pass": lowPass,
   "high-pass": highPass,
+  "555-astable": astable555,
+  "r2r-dac": r2rDac,
+  "555-monostable": monostable555,
 };
 
 /** Run a solver by id, defaulting every missing field to its own default. */

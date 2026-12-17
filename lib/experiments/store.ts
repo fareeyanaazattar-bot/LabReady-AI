@@ -168,6 +168,53 @@ export async function saveRecord(record: ExperimentRecord): Promise<SaveResult> 
   return { stored: true, message: `Saved “${record.title}” in this browser.` };
 }
 
+/** Explicitly verify a student/imported record after the user reviews it. */
+export async function verifyRecord(
+  id: string,
+  now = new Date().toISOString(),
+): Promise<SaveResult> {
+  const existing = snapshot.records.find((entry) => entry.id === id);
+  if (!existing || existing.origin === "curated") {
+    return {
+      stored: false,
+      message: "Only saved student or imported experiments can be verified here.",
+    };
+  }
+
+  const verified: ExperimentRecord = {
+    ...existing,
+    review: "verified",
+    verifiedAt: now,
+    updatedAt: now,
+  };
+  setSnapshot({
+    records: sortNewestFirst(
+      snapshot.records.map((entry) => (entry.id === id ? verified : entry)),
+    ),
+    ready: true,
+    error: null,
+  });
+
+  const durable = indexedDbAvailable();
+  try {
+    await getCollection().put(verified);
+  } catch {
+    return {
+      stored: false,
+      message: `“${existing.title}” is verified for this visit, but this browser refused to store the change.`,
+    };
+  }
+
+  if (!durable) {
+    return {
+      stored: false,
+      message: `“${existing.title}” is verified for this visit, but this browser has no local storage, so it will not be verified after a refresh.`,
+    };
+  }
+
+  return { stored: true, message: `Verified “${existing.title}” in this browser.` };
+}
+
 /** Delete a record. Returns false when storage refused, so the UI can say so. */
 export async function removeRecord(id: string): Promise<boolean> {
   setSnapshot({
@@ -186,6 +233,7 @@ export async function removeRecord(id: string): Promise<boolean> {
 
 export type StudentExperimentApi = ExperimentStoreSnapshot & {
   save: (record: ExperimentRecord) => Promise<SaveResult>;
+  verify: (id: string) => Promise<SaveResult>;
   remove: (id: string) => Promise<boolean>;
   get: (id: string) => ExperimentRecord | undefined;
 };
@@ -196,6 +244,7 @@ export function useStudentExperiments(): StudentExperimentApi {
   return {
     ...state,
     save: saveRecord,
+    verify: verifyRecord,
     remove: removeRecord,
     get: (id) => state.records.find((record) => record.id === id),
   };

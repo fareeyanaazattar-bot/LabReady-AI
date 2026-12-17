@@ -6,10 +6,12 @@ import { BookOpen, GraduationCap } from "lucide-react";
 import { PracticeSession } from "@/components/viva/practice-session";
 import { PracticeSetup, type PracticeConfig } from "@/components/viva/practice-setup";
 import { PracticeSummary } from "@/components/viva/practice-summary";
+import { QuizSession } from "@/components/viva/quiz-session";
 import { QuestionBrowser } from "@/components/viva/question-browser";
 import {
   filterQuestions,
   selectQuestions,
+  buildQuizQuestions,
   type SessionRecord,
   type VivaQuestion,
 } from "@/lib/viva";
@@ -24,12 +26,13 @@ import { cn } from "@/lib/utils";
  * for more than exist.
  */
 
-type Mode = "bank" | "practice";
+type Mode = "bank" | "practice" | "quiz";
 type Stage = "setup" | "session" | "summary";
 
 const TABS: readonly { id: Mode; label: string; icon: typeof BookOpen }[] = [
   { id: "bank", label: "Question bank", icon: BookOpen },
   { id: "practice", label: "Practice session", icon: GraduationCap },
+  { id: "quiz", label: "Quiz mode", icon: GraduationCap },
 ];
 
 export function VivaWorkspace({ questions }: { questions: readonly VivaQuestion[] }) {
@@ -37,12 +40,18 @@ export function VivaWorkspace({ questions }: { questions: readonly VivaQuestion[
   const [stage, setStage] = useState<Stage>("setup");
   const [session, setSession] = useState<readonly VivaQuestion[]>([]);
   const [records, setRecords] = useState<readonly SessionRecord[]>([]);
+  const [quizQuestions, setQuizQuestions] = useState<ReturnType<typeof buildQuizQuestions>>([]);
 
   function start(config: PracticeConfig) {
     const pool = filterQuestions(config, questions);
     setSession(selectQuestions(pool, config.count));
     setRecords([]);
     setStage("session");
+  }
+
+  function startQuiz(config: PracticeConfig) {
+    const pool = filterQuestions(config, questions);
+    setQuizQuestions(buildQuizQuestions(selectQuestions(pool, config.count), questions));
   }
 
   return (
@@ -78,6 +87,12 @@ export function VivaWorkspace({ questions }: { questions: readonly VivaQuestion[
 
       {mode === "bank" ? (
         <QuestionBrowser questions={questions} />
+      ) : mode === "quiz" ? (
+        quizQuestions.length > 0 ? (
+          <QuizSession questions={quizQuestions} onExit={() => { setQuizQuestions([]); setMode("bank"); }} />
+        ) : (
+          <PracticeSetup questions={questions} mode="quiz" onStart={startQuiz} />
+        )
       ) : stage === "setup" ? (
         <PracticeSetup questions={questions} onStart={start} />
       ) : stage === "session" ? (

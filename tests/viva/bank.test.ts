@@ -4,6 +4,8 @@ import {
   SUBJECTS,
   difficultyCounts,
   filterQuestions,
+  buildQuizQuestions,
+  scoreQuiz,
   nextRandomIndex,
   parseBookmarks,
   selectQuestions,
@@ -332,6 +334,40 @@ describe("practice session selection", () => {
     }
 
     expect(nextRandomIndex(1, 0, () => 0.5)).toBe(0);
+  });
+});
+
+describe("interactive quiz", () => {
+  const selected = buildQuizQuestions(QUESTIONS.slice(0, 3));
+
+  it("builds four deterministic options with one correct answer", () => {
+    expect(selected).toHaveLength(3);
+    const first = selected[0];
+    if (!first) throw new Error("missing quiz question");
+    expect(first.options).toHaveLength(4);
+    expect(new Set(first.options.map((option) => option.text)).size).toBe(4);
+    expect(first.options.filter((option) => option.id === first.correctOptionId)).toHaveLength(1);
+    expect(buildQuizQuestions(QUESTIONS.slice(0, 3))).toEqual(selected);
+  });
+
+  it("scores correct, incorrect and unanswered answers deterministically", () => {
+    const answers = [
+      { questionId: selected[0]!.question.id, optionId: selected[0]!.correctOptionId },
+      { questionId: selected[1]!.question.id, optionId: "distractor-1" },
+    ];
+    expect(scoreQuiz(selected, answers)).toEqual({
+      total: 3,
+      answered: 2,
+      correct: 1,
+      incorrect: 1,
+      unanswered: 1,
+      percent: 33,
+      passed: false,
+    });
+  });
+
+  it("requires a non-empty quiz to pass", () => {
+    expect(scoreQuiz([], [], 60).passed).toBe(false);
   });
 });
 

@@ -116,7 +116,10 @@ export type SolverId =
   | "inverting"
   | "non-inverting"
   | "low-pass"
-  | "high-pass";
+  | "high-pass"
+  | "555-astable"
+  | "555-monostable"
+  | "r2r-dac";
 
 /**
  * A way of looking at a circuit.
@@ -152,7 +155,10 @@ export type WaveformKind =
   | "half-wave"
   | "full-wave"
   | "amplifier"
-  | "filter";
+  | "filter"
+  | "555-astable"
+  | "555-monostable"
+  | "r2r-dac";
 
 export type WaveformSpec = {
   kind: WaveformKind;

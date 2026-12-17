@@ -8,6 +8,7 @@ import {
 } from "@/lib/ai/adaption";
 import { readAiConfig } from "@/lib/ai/config";
 import { researchToResult, type RawResearch } from "@/lib/ai/research";
+import { CIRCUITS } from "@/lib/circuits";
 
 /**
  * Research one engineering experiment from the public web.
@@ -38,7 +39,8 @@ const RESEARCH_INSTRUCTIONS = [
   '  "category": "electronics" or "electrical".',
   '  "subject": string, the paper or laboratory it belongs to.',
   '  "level": "core" or "advanced".',
-  '  "sections": an object whose keys are overview, aim, objectives, apparatus, theory, connections, procedure, formulas, observationColumns, calculations, result, precautions, viva, components, diagram.',
+  '  "sections": an object whose keys are overview, aim, objectives, apparatus, theory, connections, procedure, formulas, observationColumns, calculations, result, precautions, viva, components, diagram, circuitTemplate.',
+  `  "circuitTemplate": an exact slug from this validated catalogue when the experiment uses that topology, otherwise an empty string: ${CIRCUITS.map((circuit) => circuit.slug).join(", ")}.`,
   '  "uncertain": an array of section names you are not confident about.',
   "Rules you must follow:",
   "  - overview and aim are single sentences. objectives, procedure, precautions, result are arrays of strings.",
@@ -197,16 +199,22 @@ export async function POST(request: Request) {
   // model wrote itself is only kept when the tool returned none, and is still
   // validated by `normaliseSources`.
   const sources = outcome.response.sources.length > 0 ? outcome.response.sources : result.sources;
+  const draft = {
+    ...result.draft,
+    sources: sources.map((source) => `${source.title.replace(/[|—]/g, "/")} | ${source.url}`).join("\n"),
+  };
 
   return NextResponse.json(
     {
       researched: true,
-      draft: result.draft,
+      draft,
       sources,
       missing: result.missing,
       present: result.present,
       uncertain: result.uncertain,
       diagramNote: result.diagramNote,
+      circuitTemplate: result.circuitTemplate,
+      circuitTemplateReason: result.circuitTemplateReason,
       usage: outcome.response.usage,
     },
     { status: 200, headers: { "Cache-Control": "no-store" } },

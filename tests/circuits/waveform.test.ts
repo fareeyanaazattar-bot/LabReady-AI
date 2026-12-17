@@ -12,6 +12,7 @@ import { runSolver } from "../../lib/circuits/solve";
 import {
   WAVE_SAMPLES,
   amplifierWave,
+  astable555Wave,
   filterWave,
   rcChargeWave,
   rectifierWave,
@@ -236,5 +237,20 @@ describe("waveform for a set of controls", () => {
     expect(waveformFor("rc-charge", { supply: 5 }, undefined)).toBeNull();
     expect(waveformFor("filter", { r: 10 }, undefined, "low-pass")).toBeNull();
     expect(waveformFor("amplifier", { vin: 0, rail: 12 }, undefined)).toBeNull();
+  });
+});
+
+describe("NE555 astable waveform", () => {
+  it("shows a square output and capacitor thresholds", () => {
+    const wave = astable555Wave({ supply: 5, ra: 1e3, rb: 10e3, capacitance: 10e-9 });
+    const output = wave.traces[0].points;
+    const capacitor = wave.traces[1].points;
+
+    expect(output[0]).toBe(5);
+    expect(Math.min(...output)).toBe(0);
+    expect(Math.max(...output)).toBe(5);
+    expect(capacitor[0]).toBeCloseTo(5 / 3, 5);
+    expect(Math.max(...capacitor)).toBeCloseTo((2 * 5) / 3, 2);
+    expect(wave.note).toContain("R_A + R_B");
   });
 });

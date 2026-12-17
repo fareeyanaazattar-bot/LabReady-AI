@@ -8,6 +8,7 @@ import {
   compareReadings,
   currentStep,
   filterProblems,
+  filterProblemsByExperiment,
   findConclusion,
   findStep,
   getProblem,
@@ -17,6 +18,7 @@ import {
   reachableConclusions,
   relatedLabels,
   resolveAnswer,
+  troubleshootExperiments,
   validateProblemForm,
   walkPath,
   type DiagnosisAnswer,
@@ -174,6 +176,18 @@ describe("search and filtering", () => {
     expect(filterProblems("zero", "instruments").map((entry) => entry.id)).toEqual([
       "multimeter-shows-zero",
     ]);
+  });
+
+  it("lists linked experiments and filters to their common faults", () => {
+    const experiments = troubleshootExperiments();
+    expect(experiments.length).toBeGreaterThan(0);
+    const diode = experiments.find((entry) => entry.id === "pn-junction-diode");
+    expect(diode?.title).toContain("PN Junction Diode");
+
+    const faults = filterProblemsByExperiment("PN Junction Diode");
+    expect(faults.length).toBeGreaterThan(0);
+    expect(faults.every((fault) => fault.relatedExperiment === "pn-junction-diode")).toBe(true);
+    expect(filterProblemsByExperiment("experiment that does not exist")).toHaveLength(0);
   });
 });
 

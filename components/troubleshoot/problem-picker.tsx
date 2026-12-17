@@ -9,7 +9,9 @@ import {
   categoryCounts,
   categoryLabel,
   filterProblems,
+  filterProblemsByExperiment,
   relatedLinksForId,
+  troubleshootExperiments,
   type CategoryFilter,
   type ProblemSummary,
 } from "@/lib/troubleshoot";
@@ -41,19 +43,23 @@ export function ProblemPicker({
 }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<CategoryFilter>("all");
+  const [experimentQuery, setExperimentQuery] = useState("");
 
   const searchId = useId();
 
-  const results = useMemo(
-    () => filterProblems(query, category, problems),
-    [query, category, problems],
-  );
+  const results = useMemo(() => {
+    const byExperiment = filterProblemsByExperiment(experimentQuery, problems);
+    return filterProblems(query, category, byExperiment);
+  }, [query, category, experimentQuery, problems]);
+
+  const experiments = useMemo(() => troubleshootExperiments(problems), [problems]);
 
   const counts = useMemo(() => categoryCounts(problems), [problems]);
 
   function clear() {
     setQuery("");
     setCategory("all");
+    setExperimentQuery("");
   }
 
   return (
@@ -85,6 +91,32 @@ export function ProblemPicker({
               </button>
             )}
           </div>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${searchId}-experiment`} className="lr-label">
+            Select experiment
+          </label>
+          <input
+            id={`${searchId}-experiment`}
+            type="search"
+            list={`${searchId}-experiment-options`}
+            value={experimentQuery}
+            onChange={(event) => setExperimentQuery(event.target.value)}
+            placeholder="Search experiments to see common faults…"
+            autoComplete="off"
+            className="w-full rounded-xl border border-field-line bg-panel px-3 py-2.5 text-sm text-ink outline-none placeholder:text-ink-muted focus:border-accent focus:ring-[3px] focus:ring-accent/20"
+          />
+          <datalist id={`${searchId}-experiment-options`}>
+            {experiments.map((experiment) => (
+              <option key={experiment.id} value={experiment.title} />
+            ))}
+          </datalist>
+          {experimentQuery && (
+            <p className="text-xs leading-5 text-ink-muted">
+              Showing faults linked to “{experimentQuery}”.
+            </p>
+          )}
         </div>
 
         <div
@@ -119,7 +151,7 @@ export function ProblemPicker({
         </div>
 
         <p aria-live="polite" className="text-xs leading-5 text-ink-muted">
-          {results.length === problems.length
+          {results.length === problems.length && !experimentQuery
             ? `${problems.length} faults in the knowledge base.`
             : `Showing ${results.length} of ${problems.length} faults.`}
         </p>

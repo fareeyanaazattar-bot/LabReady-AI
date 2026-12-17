@@ -3,7 +3,10 @@ import type { ExploreOutcome } from "./solve";
 import type { WaveformKind } from "./types";
 import {
   amplifierWave,
+  astable555Wave,
+  r2rDacWave,
   filterWave,
+  monostable555Wave,
   rcChargeWave,
   rectifierWave,
   rlRiseWave,
@@ -99,6 +102,31 @@ export function waveformFor(
         cutoff,
         kind: filterKind ?? "low-pass",
       });
+    }
+
+    case "555-astable": {
+      const supply = values.supply;
+      const ra = values.ra === undefined ? undefined : values.ra * 1e3;
+      const rb = values.rb === undefined ? undefined : values.rb * 1e3;
+      const capacitance = values.c === undefined ? undefined : values.c * 1e-6;
+      if (!isPositive(supply) || !isPositive(ra) || !isPositive(rb) || !isPositive(capacitance)) {
+        return null;
+      }
+      return astable555Wave({ supply, ra, rb, capacitance });
+    }
+
+    case "r2r-dac": {
+      const reference = values.vref;
+      if (!isPositive(reference)) return null;
+      return r2rDacWave({ reference });
+    }
+
+    case "555-monostable": {
+      const supply = values.supply;
+      const resistance = values.r === undefined ? undefined : values.r * 1e3;
+      const capacitance = values.c === undefined ? undefined : values.c * 1e-6;
+      if (!isPositive(supply) || !isPositive(resistance) || !isPositive(capacitance)) return null;
+      return monostable555Wave({ supply, resistance, capacitance });
     }
 
     default:

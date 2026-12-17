@@ -75,6 +75,16 @@ describe("series solver", () => {
   });
 });
 
+describe("NE555 astable solver", () => {
+  it("computes standard high time, low time, frequency and duty cycle", () => {
+    const outcome = runSolver("555-astable", { supply: 5, ra: 1, rb: 10, c: 0.01 });
+    expect(value(outcome, "t_H")).toBeCloseTo(Math.LN2 * 11000 * 1e-8, 12);
+    expect(value(outcome, "t_L")).toBeCloseTo(Math.LN2 * 10000 * 1e-8, 12);
+    expect(value(outcome, "f")).toBeCloseTo(1 / (Math.LN2 * 21000 * 1e-8), 8);
+    expect(value(outcome, "D")).toBeCloseTo((11000 / 21000) * 100, 8);
+  });
+});
+
 describe("parallel solver", () => {
   const v = { supply: 12, r1: 100, r2: 220 };
 

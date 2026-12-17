@@ -54,6 +54,7 @@ const FULL: RawResearch = {
     components: [{ name: "Zener diode", role: "Voltage reference", terminals: "Anode, cathode" }],
     diagram: "Cathode to the positive rail through the series resistor; anode to ground.",
   },
+  circuitTemplate: "zener-regulator",
   sources: [
     { url: "https://www.ti.com/lit/ds/symlink/1n4742a.pdf", title: "1N4742A datasheet" },
     { url: "javascript:alert(1)", title: "Injected" },
@@ -110,8 +111,65 @@ describe("researchToResult — mapping", () => {
 
   it("keeps the diagram as words, never as an image", () => {
     expect(result.diagramNote).toContain("Cathode");
+    expect(result.draft.setupIntro).toContain("Cathode");
+    expect(result.draft.circuitTemplate).toBe("zener-regulator");
     expect(result.draft.mediaSrc).toBe("");
     expect(result.draft.enabled.media).toBe(false);
+  });
+});
+
+describe("topology-based imported template matching", () => {
+  it("matches an R–2R DAC from component and behavior evidence without its title", () => {
+    const result = researchToResult({
+      title: "Digital converter practical",
+      sections: {
+        overview: "Build an R-2R ladder DAC.",
+        components: [
+          { name: "R-2R ladder", role: "binary weighted network", terminals: "D3 D2 D1 D0" },
+          { name: "Op-amp", role: "summing amplifier", terminals: "inverting input, output" },
+        ],
+        connections: "Digital switches -> R-2R ladder -> op-amp summing node",
+        theory: "The digital to analog converter produces an analog staircase.",
+      },
+    });
+
+    expect(result.draft.circuitTemplate).toBe("r2r-ladder-dac");
+    expect(result.circuitTemplateReason).toContain("R–2R");
+  });
+
+  it("matches validated rectifier and amplifier topologies from technical evidence", () => {
+    expect(researchToResult({
+      title: "Imported rectifier",
+      sections: {
+        overview: "Measure a bridge rectifier.",
+        aim: "Study rectification.",
+        components: ["Diodes", "Bridge rectifier"],
+        connections: ["AC source -> bridge diode network -> load"],
+        theory: ["The bridge rectifier conducts alternate diode pairs."],
+      },
+    }).draft.circuitTemplate).toBe("bridge-rectifier");
+
+    expect(researchToResult({
+      title: "Imported amplifier",
+      sections: {
+        overview: "Measure a common emitter amplifier.",
+        aim: "Study voltage gain.",
+        components: ["NPN transistor", "collector resistor"],
+        connections: ["collector -> output", "emitter -> ground"],
+        theory: ["The common-emitter amplifier inverts the signal."],
+      },
+    }).draft.circuitTemplate).toBe("bjt-common-emitter");
+
+    expect(researchToResult({
+      title: "Imported non-inverting amplifier",
+      sections: {
+        overview: "Measure a non-inverting operational amplifier.",
+        aim: "Study closed-loop gain.",
+        components: ["Operational amplifier", "feedback resistor"],
+        connections: ["input -> non-inverting input", "output -> feedback network"],
+        theory: ["The non-inverting amplifier uses negative feedback."],
+      },
+    }).draft.circuitTemplate).toBe("non-inverting-amplifier");
   });
 });
 

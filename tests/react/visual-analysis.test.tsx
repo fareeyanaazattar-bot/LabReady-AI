@@ -90,8 +90,19 @@ describe("visual analysis panel", () => {
 
     expect(html).toContain("Photographs to send:");
     expect(html).toContain("Recordings (not analysed):");
-    expect(html).toContain("Video analysis is not implemented.");
-    expect(html).toContain("The recording is kept in this browser and never sent");
+    expect(html).toContain("Representative video frames are sampled locally");
+    expect(html).toContain("original recording is never uploaded");
+  });
+
+  it("keeps the consent checkbox clickable when only a video was uploaded", () => {
+    const html = renderToStaticMarkup(
+      <VisualAnalysisPanel setup={setup()} evidence={[video("c")]} />,
+    );
+
+    expect(html).toContain('type="checkbox"');
+    expect(html).not.toMatch(/type="checkbox"[^>]*disabled/);
+    expect(html).toContain("Attach at least one photograph before submitting");
+    expect(html).toContain("Videos are preserved locally but are not analysed");
   });
 
   it("labels the analysis as an interpretation rather than a measurement", () => {
@@ -100,5 +111,14 @@ describe("visual analysis panel", () => {
     );
 
     expect(html).toContain("Theoretical · AI interpretation");
+  });
+
+  it("offers an offline demonstration workflow", () => {
+    const html = renderToStaticMarkup(
+      <VisualAnalysisPanel setup={setup()} evidence={[]} />,
+    );
+
+    expect(html).toContain("Analyse Demo");
+    expect(html).toContain("Nothing is sent until you tick the consent box below.");
   });
 });

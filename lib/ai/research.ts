@@ -3,6 +3,8 @@ import {
   type ExperimentDraft,
 } from "@/lib/experiments/model";
 import type { ExperimentCategory, ExperimentLevel } from "@/lib/experiments/types";
+import { CIRCUITS } from "@/lib/circuits";
+import { matchImportedCircuit } from "@/lib/circuits/template-matching";
 
 import { normaliseSources, type WebSource } from "./sources";
 
@@ -77,6 +79,8 @@ export type RawResearch = {
   /** Sections the model itself flagged as uncertain or incomplete. */
   uncertain?: unknown;
   sources?: unknown;
+  /** Optional exact slug from the validated circuit catalogue. */
+  circuitTemplate?: unknown;
 };
 
 /** A validated research result, ready for the review screen. */
@@ -99,6 +103,8 @@ export type ResearchResult = {
    * an image: see the file header.
    */
   diagramNote: string;
+  circuitTemplate: string;
+  circuitTemplateReason: string;
 };
 
 /**
@@ -326,6 +332,20 @@ export function researchToResult(raw: RawResearch): ResearchResult {
   const components = componentLines(sections.components);
 
   const title = asString(raw.title);
+  const requestedTemplate = asString(raw.circuitTemplate ?? sections.circuitTemplate);
+  const explicitTemplate = CIRCUITS.some((circuit) => circuit.slug === requestedTemplate)
+    ? requestedTemplate
+    : "";
+  const topologyMatch = matchImportedCircuit({
+    components,
+    connections,
+    theory,
+    summary: overview,
+  });
+  const circuitTemplate = explicitTemplate || topologyMatch?.slug || "";
+  const circuitTemplateReason = explicitTemplate
+    ? "The research response selected a validated circuit catalogue template."
+    : topologyMatch?.reason ?? "No validated circuit template matched the imported topology evidence.";
 
   draft.title = title;
   draft.category = pickCategory(raw.category);
@@ -336,7 +356,8 @@ export function researchToResult(raw: RawResearch): ResearchResult {
   draft.objectives = objectives.join("\n");
   draft.apparatus = apparatus.join("\n");
   draft.theory = theory.join("\n\n");
-  draft.setupIntro = "";
+  draft.setupIntro = asString(sections.diagram ?? sections.diagramNote);
+  draft.circuitTemplate = circuitTemplate;
   draft.connections = connections.join("\n");
   draft.components = components.join("\n");
   draft.procedure = procedure.join("\n");
@@ -405,7 +426,9 @@ export function researchToResult(raw: RawResearch): ResearchResult {
     present,
     missing,
     uncertain: asLines(raw.uncertain),
-    diagramNote: asString(sections.diagram ?? sections.diagramNote),
+    diagramNote: draft.setupIntro,
+    circuitTemplate,
+    circuitTemplateReason,
   };
 }
 

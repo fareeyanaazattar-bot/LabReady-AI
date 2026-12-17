@@ -50,7 +50,7 @@ function plain(html: string): string {
 }
 
 describe("diagrams", () => {
-  it("renders an SVG schematic for all fifteen circuits", () => {
+  it("renders an SVG schematic for all eighteen circuits", () => {
     for (const circuit of CIRCUITS) {
       const html = render(
         <CircuitDiagram slug={circuit.slug} selectedId={null} onSelect={() => {}} />,
@@ -154,7 +154,7 @@ describe("library", () => {
     const html = render(<CircuitLibrary circuits={CIRCUIT_SUMMARIES} />);
     expect(html).toContain("Basic electrical");
     expect(html).toContain("Electronic");
-    expect(html).toContain("15 circuits");
+    expect(html).toContain("18 circuits");
   });
 
   it("offers a search field with a real label", () => {

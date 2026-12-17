@@ -120,7 +120,7 @@ export type TroubleshootingProblem = {
 /** What the picker and the search index need; no heavy sections. */
 export type ProblemSummary = Pick<
   TroubleshootingProblem,
-  "id" | "category" | "title" | "symptom" | "keywords"
+  "id" | "category" | "title" | "symptom" | "keywords" | "relatedCircuit" | "relatedExperiment"
 >;
 
 /** One answer the student gave, kept so Back can undo exactly one decision. */
