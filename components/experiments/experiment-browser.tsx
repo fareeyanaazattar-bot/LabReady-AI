@@ -6,7 +6,7 @@ import { ArrowRight, FlaskConical, Pencil, Plus, Search, Trash2, X } from "lucid
 
 import { AddExperiment } from "@/components/experiments/add-experiment";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import {
   CATEGORIES,
   categoryCounts,
@@ -65,11 +65,12 @@ function ExperimentCard({
 /**
  * A student's own experiment.
  *
- * Not a link: a saved record lives in this browser, so it has no address a
- * server could prerender. It carries an edit and a delete action instead, and
- * the two badges that matter — that it is yours, and that it is unverified.
+ * Stored in this browser's IndexedDB and resolved on the client at
+ * `/experiments/[slug]`. It carries Open guide, Edit, and Delete actions along
+ * with its provenance and review badges — notably that it is yours (and/or
+ * imported) and unverified.
  */
-function StudentExperimentCard({
+export function StudentExperimentCard({
   record,
   index,
   confirming,
@@ -92,11 +93,17 @@ function StudentExperimentCard({
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="teal">{categoryLabel(record.category)}</Badge>
           <Badge tone="accent">Yours</Badge>
+          {record.origin === "imported" && <Badge tone="neutral">Imported</Badge>}
           <Badge tone="warn">Unverified</Badge>
         </div>
 
         <h3 className="mt-3.5 text-[15px] font-semibold leading-snug tracking-tight text-ink">
-          {record.title}
+          <Link
+            href={`/experiments/${encodeURIComponent(record.slug)}`}
+            className="transition-colors hover:text-accent-strong"
+          >
+            {record.title}
+          </Link>
         </h3>
         <p className="mt-1.5 text-sm leading-6 text-ink-soft">{record.summary}</p>
 
@@ -120,6 +127,13 @@ function StudentExperimentCard({
             </>
           ) : (
             <>
+              <ButtonLink
+                href={`/experiments/${encodeURIComponent(record.slug)}`}
+                size="sm"
+              >
+                Open guide
+                <ArrowRight aria-hidden="true" className="size-3.5" />
+              </ButtonLink>
               <Button variant="secondary" size="sm" onClick={onEdit}>
                 <Pencil aria-hidden="true" className="size-3.5" />
                 Edit

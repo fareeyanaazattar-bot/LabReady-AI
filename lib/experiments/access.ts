@@ -95,6 +95,30 @@ export function findRecordById(
   return allRecords(student).find((record) => record.id === id);
 }
 
+/**
+ * Resolve an experiment by its route slug or stable record id.
+ * Handles URL-encoded ids (for example `student%3A...`) safely.
+ */
+export function findRecordBySlugOrId(
+  slugOrId: string,
+  student: readonly ExperimentRecord[] = [],
+): ExperimentRecord | undefined {
+  let decoded = slugOrId;
+  try {
+    decoded = decodeURIComponent(slugOrId);
+  } catch {
+    decoded = slugOrId;
+  }
+
+  return allRecords(student).find(
+    (record) =>
+      record.slug === slugOrId ||
+      record.slug === decoded ||
+      record.id === slugOrId ||
+      record.id === decoded,
+  );
+}
+
 /** Student records only, newest edit first. */
 export function savedRecords(
   student: readonly ExperimentRecord[] = [],

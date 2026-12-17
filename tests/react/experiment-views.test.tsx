@@ -1,13 +1,18 @@
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { ExperimentBrowser } from "@/components/experiments/experiment-browser";
+import {
+  ExperimentBrowser,
+  StudentExperimentCard,
+} from "@/components/experiments/experiment-browser";
 import { ExperimentDetail } from "@/components/experiments/experiment-detail";
 import { ExperimentVivaQuiz } from "@/components/experiments/experiment-viva-quiz";
 import { ObservationTable } from "@/components/experiments/observation-table";
+import { StudentExperimentGuideView } from "@/components/experiments/student-experiment-guide";
 import { VivaList } from "@/components/experiments/viva-list";
 import { EXPERIMENTS, EXPERIMENT_SUMMARIES, getExperiment } from "@/lib/experiments";
 import { getCircuit } from "@/lib/circuits";
 import { circuitsForExperiment } from "@/lib/experiments/circuit-links";
+import { buildRecord, emptyDraft } from "@/lib/experiments/model";
 
 import { describe, expect, it } from "../support/harness";
 
@@ -298,4 +303,154 @@ describe("experiment circuit sections", () => {
       }
     });
   }
+});
+
+describe("student and imported experiment guides", () => {
+  const importedBridge = buildRecord(
+    {
+      ...emptyDraft(),
+      title: "Bridge Rectifier",
+      category: "electronics",
+      subject: "Analog Electronics Lab",
+      level: "Core",
+      summary: "Measure the DC output voltage and ripple factor of a full-wave bridge rectifier.",
+      aim: "To construct a bridge rectifier and compare DC output and ripple with and without a filter capacitor.",
+      objectives: "Assemble a four-diode bridge rectifier\nMeasure DC load voltage and ripple voltage",
+      apparatus: "1N4007 diodes — 4 nos.\nStep-down transformer — 12 V RMS, 50 Hz\nLoad resistor — 1 kΩ",
+      theory: "During each half cycle, two diagonally opposite diodes conduct in series through the load.",
+      setupIntro: "Connect the secondary winding across the bridge AC terminals.",
+      connections: "Transformer secondary A -> Bridge AC1\nBridge + -> Load resistor terminal 1",
+      checks: "Check diode cathode bands before powering on.",
+      components: "1N4007 | Rectifier diode | Anode, cathode",
+      procedure: "Wire the bridge circuit\nObserve the waveform on the CRO",
+      formulas: "Vdc = 2Vm / π — Average DC output without filter",
+      calculations: "Vdc = 2 * 16.97 / 3.1416 | 33.94 / 3.1416 | 10.8 V",
+      observationColumns: "Load resistance | kΩ\nDC voltage | V",
+      observationRows: "4",
+      result: "The full-wave bridge rectifier produces pulsing DC smoothed by the capacitor.",
+      precautions: "Verify diode polarity before switching on.",
+      viva: "How many diodes conduct per half cycle? | Two diodes conduct in series.",
+      sources:
+        "All About Circuits — Bridge Rectifier | https://www.allaboutcircuits.com/textbook/semiconductors/chpt-3/rectifier-circuits/",
+    },
+    { now: "2026-12-16T08:00:00.000Z", origin: "imported" },
+  );
+
+  const minimalManual = buildRecord(
+    {
+      ...emptyDraft(),
+      title: "Custom Half-Wave Check",
+      summary: "Minimal manually written experiment with optional sections switched off.",
+      aim: "Verify the diode conducts only on positive half cycles.",
+      objectives: "Record rectified output polarity",
+      procedure: "Connect diode in series with resistor and measure output",
+      enabled: {
+        theory: false,
+        setup: false,
+        components: false,
+        formulas: false,
+        calculations: false,
+        observations: false,
+        result: false,
+        precautions: false,
+        viva: false,
+        media: false,
+        sources: false,
+      },
+    },
+    { now: "2026-12-16T09:00:00.000Z", origin: "manual" },
+  );
+
+  it("gives saved student experiment cards a working Open guide link alongside Edit and Delete", () => {
+    const html = render(
+      <ul>
+        <StudentExperimentCard
+          record={importedBridge}
+          index={0}
+          confirming={false}
+          onEdit={() => {}}
+          onAskDelete={() => {}}
+          onCancelDelete={() => {}}
+          onDelete={async () => {}}
+        />
+      </ul>,
+    );
+
+    expect(html).toContain(`href="/experiments/${importedBridge.slug}"`);
+    expect(html).toContain("Open guide");
+    expect(html).toContain("Edit");
+    expect(html).toContain("Delete");
+    expect(html).toContain("Unverified");
+    expect(html).toContain("Imported");
+  });
+
+  it("opens an unverified imported Bridge Rectifier experiment with its full content and source URLs", () => {
+    const html = render(<ExperimentDetail experiment={importedBridge} />);
+
+    expect(html).toContain("Bridge Rectifier");
+    expect(html).toContain("Unverified");
+    expect(html).toContain("Imported");
+    expect(html).not.toContain("Deterministic content");
+    expect(html).toContain("Analog Electronics Lab");
+    expect(html).toContain("1N4007 diodes");
+    expect(html).toContain("Two diodes conduct in series.");
+    expect(html).toContain("Vdc = 2Vm / π");
+    expect(html).toContain("10.8 V");
+    expect(html).toContain("All About Circuits — Bridge Rectifier");
+    expect(html).toContain(
+      'href="https://www.allaboutcircuits.com/textbook/semiconductors/chpt-3/rectifier-circuits/"',
+    );
+    expect(html).toContain('id="sources"');
+    expect(html).toContain('href="#sources"');
+    expect(html).toContain("No worked example is included for this student record.");
+  });
+
+  it("renders a minimal manual student experiment without crashing on disabled optional sections", () => {
+    const html = render(<ExperimentDetail experiment={minimalManual} />);
+
+    expect(html).toContain("Custom Half-Wave Check");
+    expect(html).toContain("Yours");
+    expect(html).toContain("Unverified");
+    expect(html).not.toContain("Deterministic content");
+    expect(html).toContain("No theory section was added to this experiment.");
+    expect(html).toContain("No observation table was added to this experiment.");
+  });
+
+  it("handles loading, loaded unverified records, and missing/deleted records in StudentExperimentGuideView", () => {
+    const loadingHtml = render(
+      <StudentExperimentGuideView
+        slug={importedBridge.slug}
+        ready={false}
+        error={null}
+        record={undefined}
+      />,
+    );
+    expect(loadingHtml).toContain("Loading saved experiment from this browser");
+
+    const loadedHtml = render(
+      <StudentExperimentGuideView
+        slug={importedBridge.slug}
+        ready={true}
+        error={null}
+        record={importedBridge}
+      />,
+    );
+    expect(loadedHtml).toContain("Bridge Rectifier");
+    expect(loadedHtml).toContain("Unverified");
+    expect(loadedHtml).toContain("Edit");
+    expect(loadedHtml).toContain("Delete");
+
+    const missingHtml = render(
+      <StudentExperimentGuideView
+        slug="student-deleted-record"
+        ready={true}
+        error={null}
+        record={undefined}
+      />,
+    );
+    expect(missingHtml).toContain("Saved experiment not found");
+    expect(missingHtml).toContain("student-deleted-record");
+    expect(missingHtml).toContain('href="/experiments"');
+    expect(missingHtml).toContain("Return to experiment catalogue");
+  });
 });

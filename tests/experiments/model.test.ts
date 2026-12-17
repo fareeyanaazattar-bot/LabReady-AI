@@ -21,6 +21,7 @@ import {
   allSummaries,
   findRecordById,
   findRecordBySlug,
+  findRecordBySlugOrId,
   savedRecords,
   searchRecords,
 } from "@/lib/experiments/access";
@@ -422,6 +423,86 @@ describe("shared access", () => {
     expect(findRecordBySlug(mine.slug, [mine])?.id).toBe(mine.id);
     expect(findRecordById(mine.id, [mine])?.id).toBe(mine.id);
     expect(findRecordBySlug("no-such-slug", [mine])).toBeUndefined();
+  });
+
+  it("resolves student and curated records by slug, id, or URL-encoded id", () => {
+    expect(findRecordBySlugOrId(mine.slug, [mine])?.id).toBe(mine.id);
+    expect(findRecordBySlugOrId(mine.id, [mine])?.id).toBe(mine.id);
+    expect(findRecordBySlugOrId(encodeURIComponent(mine.id), [mine])?.id).toBe(mine.id);
+    expect(findRecordBySlugOrId("pn-junction-diode", [mine])?.origin).toBe("curated");
+    expect(findRecordBySlugOrId("no-such-slug", [mine])).toBeUndefined();
+  });
+
+  it("never marks imported or manual records as verified when parsing storage", () => {
+    const tamperedImported = parseRecord({
+      ...JSON.parse(JSON.stringify(mine)),
+      origin: "imported",
+      review: "verified",
+    });
+    const tamperedManual = parseRecord({
+      ...JSON.parse(JSON.stringify(mine)),
+      origin: "manual",
+      review: "verified",
+    });
+
+    expect(tamperedImported?.review).toBe("unverified");
+    expect(tamperedManual?.review).toBe("unverified");
+  });
+
+  it("does not trust curated origin or verified status from student storage", () => {
+    const tampered = parseRecord({
+      ...JSON.parse(JSON.stringify(mine)),
+      origin: "curated",
+      review: "verified",
+    });
+
+    expect(tampered?.origin).toBe("manual");
+    expect(tampered?.review).toBe("unverified");
+  });
+
+  it("repairs a student slug that collides with a curated route", () => {
+    const tampered = parseRecord({
+      ...JSON.parse(JSON.stringify(mine)),
+      slug: "pn-junction-diode",
+      sources: [{ title: "Student notes", url: "https://example.invalid/notes" }],
+    });
+
+    expect(tampered?.slug).toBe(studentSlug(mine.id));
+    expect(tampered?.slug).not.toBe("pn-junction-diode");
+    expect(tampered?.sources).toEqual([
+      { title: "Student notes", url: "https://example.invalid/notes" },
+    ]);
+  });
+
+  it("repairs a malformed stored slug without losing the record", () => {
+    const tampered = parseRecord({
+      ...JSON.parse(JSON.stringify(mine)),
+      slug: "student/../../pn-junction-diode",
+    });
+
+    expect(tampered?.slug).toBe(studentSlug(mine.id));
+    expect(tampered?.title).toBe(mine.title);
+    expect(tampered?.sources).toEqual(mine.sources);
+  });
+
+  it("preserves imported source URLs and marks imported records unverified", () => {
+    const imported = buildRecord(
+      validDraft({
+        title: "Bridge Rectifier",
+        summary: "Study full-wave bridge rectification and ripple under capacitive filtering.",
+        sources:
+          "All About Circuits | https://www.allaboutcircuits.com/textbook/semiconductors/chpt-3/rectifier-circuits/\nElectronics Tutorials | https://www.electronics-tutorials.ws/diode/diode_6.html",
+      }),
+      { now: NOW, origin: "imported" },
+    );
+
+    expect(imported.origin).toBe("imported");
+    expect(imported.review).toBe("unverified");
+    expect(imported.sources).toHaveLength(2);
+    expect(imported.sources[0]?.url).toBe(
+      "https://www.allaboutcircuits.com/textbook/semiconductors/chpt-3/rectifier-circuits/",
+    );
+    expect(imported.contentNotes.join(" ").toLowerCase()).toContain("not been reviewed");
   });
 
   it("builds a summary list that includes the student record", () => {

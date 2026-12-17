@@ -511,9 +511,25 @@ export type BuildOptions = {
   origin?: "manual" | "imported";
 };
 
+function isCuratedSlug(slug: string): boolean {
+  return EXPERIMENTS.some((experiment) => experiment.slug === slug);
+}
+
+function isSafeStudentSlug(slug: string): boolean {
+  return /^student-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && !isCuratedSlug(slug);
+}
+
 /** A slug that is unique per record and can never collide with a curated one. */
 export function studentSlug(id: string): string {
-  return `student-${id.replace(/^student:/, "")}`;
+  const suffix =
+    id
+      .replace(/^student:/, "")
+      .replace(/[^a-zA-Z0-9-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .toLowerCase() || "record";
+  let slug = `student-${suffix}`;
+  while (isCuratedSlug(slug)) slug = `student-${slug}`;
+  return slug;
 }
 
 export function newRecordId(now: string, sequence = 0): string {
@@ -531,7 +547,8 @@ export function newRecordId(now: string, sequence = 0): string {
 export function buildRecord(draft: ExperimentDraft, options: BuildOptions): ExperimentRecord {
   const existing = options.existing;
   const id = draft.id ?? existing?.id ?? newRecordId(options.now);
-  const slug = existing?.slug ?? studentSlug(id);
+  const slug =
+    existing?.slug && isSafeStudentSlug(existing.slug) ? existing.slug : studentSlug(id);
 
   const objectives = parseLines(draft.objectives);
   const procedure = parseLines(draft.procedure);
@@ -589,7 +606,9 @@ export function buildRecord(draft: ExperimentDraft, options: BuildOptions): Expe
     calculations: draft.enabled.calculations ? parseCalculations(draft.calculations) : [],
     sources: draft.enabled.sources ? parseSources(draft.sources) : [],
     contentNotes: [
-      "Written by a student in this browser. It has not been reviewed for accuracy — check it against your lab manual before relying on it.",
+      options.origin === "imported" || existing?.origin === "imported"
+        ? "Imported from web research and edited in this browser. It has not been reviewed for accuracy — check it against your lab manual and cited sources before relying on it."
+        : "Written by a student in this browser. It has not been reviewed for accuracy — check it against your lab manual before relying on it.",
     ],
     createdAt: existing?.createdAt ?? options.now,
     updatedAt: options.now,
@@ -716,12 +735,16 @@ export function parseRecord(raw: unknown): ExperimentRecord | null {
 
   if (id.length === 0 || title.length === 0 || summary.length === 0 || category === null) return null;
 
-  const origin: ExperimentOrigin =
-    raw.origin === "imported" ? "imported" : raw.origin === "curated" ? "curated" : "manual";
+  // IndexedDB is student-owned storage, so its contents can never establish
+  // curated provenance or verification. Preserve the legitimate imported
+  // distinction, but treat every other stored record as manually created.
+  const origin: ExperimentOrigin = raw.origin === "imported" ? "imported" : "manual";
+  const storedSlug = text(raw.slug);
+  const slug = isSafeStudentSlug(storedSlug) ? storedSlug : studentSlug(id);
 
   return {
     id,
-    slug: text(raw.slug) || studentSlug(id),
+    slug,
     title,
     category,
     summary,
@@ -800,10 +823,15 @@ export function parseRecord(raw: unknown): ExperimentRecord | null {
         })
       : undefined,
     media: Array.isArray(raw.media)
-      ? raw.media.filter(isRecordObject).map((item) => ({
-          name: text(item.name, "Attached image"),
-          src: text(item.src),
-        }))
+      ? raw.media.filter(isRecordObject).map((item) => {
+          const entry: ExperimentMedia = {
+            name: text(item.name, "Attached image"),
+            src: text(item.src),
+          };
+          const caption = text(item.caption);
+          if (caption) entry.caption = caption;
+          return entry;
+        })
       : undefined,
     calculations: Array.isArray(raw.calculations)
       ? raw.calculations.filter(isRecordObject).map((line) => {
@@ -827,6 +855,6 @@ export function parseRecord(raw: unknown): ExperimentRecord | null {
     createdAt: text(raw.createdAt, CURATED_REVISED_AT),
     updatedAt: text(raw.updatedAt, CURATED_REVISED_AT),
     origin,
-    review: raw.review === "verified" ? "verified" : "unverified",
+    review: "unverified",
   };
 }

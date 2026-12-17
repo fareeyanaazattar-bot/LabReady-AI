@@ -14,7 +14,7 @@ export function VivaList({ items }: { items: readonly VivaItem[] }) {
   return (
     <ol className="flex flex-col gap-2">
       {items.map((item, index) => (
-        <li key={item.question}>
+        <li key={`${index}-${item.question}`}>
           <details className="group rounded-xl border border-line bg-panel transition-colors duration-200 hover:border-line-strong open:border-accent/35">
             <summary className="flex cursor-pointer list-none items-start gap-3 px-4 py-3.5 text-sm text-ink [&::-webkit-details-marker]:hidden">
               <span className="mt-0.5 shrink-0 rounded-md border border-teal/25 bg-teal-soft px-1.5 py-0.5 font-mono text-[10px] font-medium text-teal-strong">
@@ -27,7 +27,9 @@ export function VivaList({ items }: { items: readonly VivaItem[] }) {
               />
             </summary>
             <div className="border-t border-line px-4 py-3.5 pl-[3.4rem]">
-              <p className="text-sm leading-6 text-ink-soft">{item.answer}</p>
+              <p className="text-sm leading-6 text-ink-soft">
+                {item.answer.trim().length > 0 ? item.answer : "No answer recorded for this question yet."}
+              </p>
             </div>
           </details>
         </li>
