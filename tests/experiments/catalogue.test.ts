@@ -102,6 +102,54 @@ describe("experiment catalogue structure", () => {
     }
   });
 
+  it("keeps result guidance conditional on saved readings", () => {
+    for (const experiment of EXPERIMENTS) {
+      for (const statement of experiment.result) {
+        const normalized = statement.toLowerCase();
+        expect(normalized).not.toContain("confirming");
+        expect(normalized).not.toContain("successfully completed");
+        expect(normalized).not.toContain("the measured value is");
+      }
+    }
+  });
+
+  it("keeps apparatus and setup requirements internally consistent", () => {
+    const diode = getExperiment("pn-junction-diode");
+    const opamp = getExperiment("opamp-amplifiers");
+    const rc = getExperiment("rc-transient-response");
+    if (!diode || !opamp || !rc) throw new Error("missing representative experiment");
+
+    expect(diode.setup.connections.some((connection) =>
+      connection.from === "Voltmeter −" && connection.to === "Diode cathode (banded end)",
+    )).toBe(true);
+    expect(opamp.setup.connections.some((connection) =>
+      connection.from === "R₁ (1 kΩ)" && connection.to === "Between pin 2 and ground, non-inverting configuration",
+    )).toBe(true);
+    expect(rc.apparatus.find((item) => item.name === "Signal generator")?.specification).toContain("0.1 Hz");
+  });
+
+  it("does not claim that the PN diode bench reaches breakdown", () => {
+    const diode = getExperiment("pn-junction-diode");
+    if (!diode) throw new Error("PN diode experiment missing");
+
+    expect(diode.objectives.join(" ").toLowerCase()).toContain("safe reverse-voltage range");
+    expect(diode.result.join(" ").toLowerCase()).toContain("not intended to reach breakdown");
+  });
+
+  it("keeps measurement procedures and observation columns aligned", () => {
+    const opamp = getExperiment("opamp-amplifiers");
+    const rectifiers = getExperiment("rectifiers");
+    const rc = getExperiment("rc-transient-response");
+    const resonance = getExperiment("rlc-resonance");
+    if (!opamp || !rectifiers || !rc || !resonance) throw new Error("missing representative experiment");
+
+    expect(opamp.procedure.some((step) => step.includes("noise gain"))).toBe(true);
+    expect(opamp.observations[1]?.columns.map((column) => column.label)).toContain("Input peak");
+    expect(rectifiers.procedure.some((step) => step.includes("RMS output"))).toBe(true);
+    expect(rc.observations.every((table) => table.columns.some((column) => column.unit === "s"))).toBe(true);
+    expect(resonance.observations[1]?.columns.map((column) => column.label)).toContain("Bandwidth");
+  });
+
   it("asks real questions with real answers", () => {
     for (const experiment of EXPERIMENTS) {
       const seen = new Set<string>();
@@ -280,12 +328,14 @@ describe("worked example arithmetic", () => {
   it("op-amp: gain and bandwidth follow the resistor ratio and GBW", () => {
     const invertingGain = -10000 / 1000;
     const nonInvertingGain = 1 + 10000 / 1000;
-    const bandwidth = 1e6 / Math.abs(invertingGain);
+    const noiseGain = 1 + 10000 / 1000;
+    const bandwidth = 1e6 / noiseGain;
 
     expect(invertingGain).toBe(-10);
     expect(nonInvertingGain).toBe(11);
-    expect(bandwidth).toBe(100000);
-    expect(text("opamp-amplifiers")).toContain("100 kHz");
+    expect(noiseGain).toBe(11);
+    expect(bandwidth).toBeCloseTo(90909.09, 2);
+    expect(text("opamp-amplifiers")).toContain("90.9 kHz");
   });
 
   it("Kirchhoff: the network solves as series-parallel reduction predicts", () => {

@@ -132,6 +132,12 @@ describe("buildChatRequest", () => {
   it("forbids live-circuit instructions", () => {
     expect(ASSISTANT_INSTRUCTIONS.toLowerCase()).toContain("switch off");
   });
+
+  it("asks the live model for conversational formatting", () => {
+    expect(ASSISTANT_INSTRUCTIONS).toContain("one to three natural paragraphs");
+    expect(ASSISTANT_INSTRUCTIONS).toContain("Do not use horizontal rules or Markdown tables");
+    expect(ASSISTANT_INSTRUCTIONS).toContain("ask one concise clarification question");
+  });
 });
 
 describe("parseResponse", () => {
@@ -302,9 +308,10 @@ describe("errorFromStatus", () => {
     expect(errorFromStatus(401).retryable).toBe(false);
   });
 
-  it("includes a truncated provider detail", () => {
+  it("does not expose raw provider details to students", () => {
     const error = errorFromStatus(500, "x".repeat(1000));
-    expect(error.message.length).toBeLessThan(400);
+    expect(error.message.length).toBeLessThan(200);
+    expect(error.message).not.toContain("x".repeat(20));
   });
 
   it("returns 503 for a missing configuration", () => {
@@ -386,6 +393,7 @@ describe("callResponses with a stubbed provider", () => {
 
         expect(outcome.ok).toBe(false);
         if (!outcome.ok) expect(outcome.error.code).toBe("unauthorized");
+        if (!outcome.ok) expect(outcome.error.message).not.toContain("bad key");
       },
     );
   });

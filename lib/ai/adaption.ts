@@ -96,7 +96,11 @@ export const ASSISTANT_INSTRUCTIONS = [
   "Never invent component specifications, measured values, or references. If you are not sure, say so plainly.",
   "Never present a calculation as measured data. If you compute a value, say it is calculated.",
   "Do not give instructions for working on live or mains circuits. Tell the student to switch off, isolate, and work under supervision.",
-  "Prefer short paragraphs and lists. Keep answers focused on what was asked.",
+  "Speak like a patient engineering tutor, not a report generator. For a simple question, answer in one to three natural paragraphs with no heading, list, table, separator or restatement of the question.",
+  "Use a short heading only when it genuinely separates distinct parts of a detailed explanation. Use bullets or numbered steps only for a small set of actions, comparisons or a procedure; do not turn every sentence into a list.",
+  "Do not use horizontal rules or Markdown tables. For comparisons, use a compact sentence or a short list unless a structured table is essential and explicitly requested.",
+  "If an engineering term is genuinely ambiguous, ask one concise clarification question instead of answering several unrelated interpretations. Prefer the electronics/ECE meaning when the context is an ECE lab.",
+  "Keep formulas, mathematical notation, units and code accurate. Put multi-line code in a fenced code block and keep detailed experiment procedures structured when that improves safety or readability.",
 ].join(" ");
 
 /* -------------------------------------------------------------------------- */
@@ -257,21 +261,21 @@ export function notConfiguredError(reason: string): AiError {
 
 /** Map an HTTP failure from the provider onto something a student can read. */
 export function errorFromStatus(status: number, detail?: string): AiError {
-  const suffix = detail && detail.trim().length > 0 ? ` ${detail.trim().slice(0, 300)}` : "";
+  void detail;
 
   if (status === 401) {
-    return aiError("unauthorized", 502, `The provider rejected the API key (401).${suffix}`);
+    return aiError("unauthorized", 502, "The AI provider rejected the server configuration. Check the API key and try again.");
   }
   if (status === 403) {
-    return aiError("forbidden", 502, `The API key is not permitted to do that (403).${suffix}`);
+    return aiError("forbidden", 502, "The AI provider refused this request. Check the account permissions and try again.");
   }
   if (status === 429) {
-    return aiError("rate_limited", 429, `The provider is rate limiting requests (429). Try again shortly.${suffix}`);
+    return aiError("rate_limited", 429, "The AI provider is busy. Try again shortly.");
   }
   if (status >= 500) {
-    return aiError("provider_error", 502, `The provider failed to complete the request (${status}).${suffix}`);
+    return aiError("provider_error", 502, "The AI provider could not complete the request. Try again later.");
   }
-  return aiError("provider_error", 502, `The provider refused the request (${status}).${suffix}`);
+  return aiError("provider_error", 502, "The AI provider refused the request. Check the question and try again.");
 }
 
 /* -------------------------------------------------------------------------- */
@@ -280,7 +284,7 @@ export function errorFromStatus(status: number, detail?: string): AiError {
 
 /** How long a call may take before it is abandoned. */
 export const REQUEST_TIMEOUT_MS = 45_000;
-export const RESEARCH_TIMEOUT_MS = 90_000;
+export const RESEARCH_TIMEOUT_MS = 58_000;
 
 /**
  * Image analysis takes longer than a text turn: the model reads every

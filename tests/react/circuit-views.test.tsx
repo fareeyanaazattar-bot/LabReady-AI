@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "../support/harness";
 
 import { CircuitDiagram } from "../../components/circuits/circuit-diagram";
+import { CircuitDiagramSearch } from "../../components/circuits/circuit-diagram-search";
 import { CircuitExplainer } from "../../components/circuits/circuit-explainer";
 import { ExperimentCircuitSearch } from "../../components/circuits/experiment-circuit-search";
 import { CircuitLibrary } from "../../components/circuits/circuit-library";
@@ -91,11 +92,79 @@ describe("diagrams", () => {
     expect(html).toContain('aria-pressed="true"');
   });
 
+  it("renders amplifier inputs, feedback, output and supply labels on real nodes", () => {
+    const inverting = plain(render(<CircuitDiagram slug="inverting-amplifier" selectedId={null} />));
+    const nonInverting = plain(render(<CircuitDiagram slug="non-inverting-amplifier" selectedId={null} />));
+
+    for (const html of [inverting, nonInverting]) {
+      expect(html).toContain("+Vcc");
+      expect(html).toContain("−Vee");
+      expect(html).toContain("inverting input");
+      expect(html).toContain("non-inverting input");
+      expect(html).toContain("V_out");
+      expect(html).toContain("ground");
+      expect(html).toContain('data-part="opamp"');
+    }
+    expect(inverting).toContain('data-part="rin"');
+    expect(inverting).toContain("R₁");
+    expect(nonInverting).toContain('data-part="r1"');
+  });
+
+  it("keeps the inverting amplifier's signal, feedback, ground and rails distinct", () => {
+    const html = plain(render(<CircuitDiagram slug="inverting-amplifier" selectedId={null} />));
+    expect(html).toContain('d="M96 100 H177"');
+    expect(html).toContain('d="M223 100 H300"');
+    expect(html).toContain('d="M300 100 V55 H397"');
+    expect(html).toContain('d="M443 55 H500 V160 H390"');
+    expect(html).toContain("non-inverting input (+) · ground");
+    expect(html).toContain('d="M345 100 V45"');
+    expect(html).toContain('d="M345 220 V270"');
+  });
+
+  it("keeps the non-inverting amplifier input on plus and the divider on minus", () => {
+    const html = plain(render(<CircuitDiagram slug="non-inverting-amplifier" selectedId={null} />));
+    expect(html).toContain('d="M126 220 H320"');
+    expect(html).toContain('d="M320 100 H260 V137"');
+    expect(html).toContain('d="M260 183 V280"');
+    expect(html).toContain('d="M443 55 H500 V160 H410"');
+    expect(html).toContain("inverting input (−) · feedback node");
+    expect(html).toContain("non-inverting input (+) · V_in");
+    expect(html).toContain('d="M365 100 V45"');
+    expect(html).toContain('d="M365 220 V270"');
+  });
+
   it("renders nothing for a slug with no diagram rather than an empty frame", () => {
     const html = render(
       <CircuitDiagram slug="not-a-circuit" selectedId={null} onSelect={() => {}} />,
     );
     expect(html).toBe("");
+  });
+
+  it("keeps external diagram search behind Show Circuit on guide pages", () => {
+    const html = plain(render(
+      <CircuitDiagramSearch
+        defaultQuery="Bridge Rectifier"
+        experimentTitle="Bridge Rectifier"
+        relatedTerms={["diode", "AC input"]}
+        autoSearch={false}
+      />,
+    ));
+    expect(html).toContain("Show Circuit");
+    expect(html).toContain("Bridge Rectifier diode");
+    expect(html).toContain("Wikimedia Commons");
+    expect(html).not.toContain("Searching external sources");
+  });
+
+  it("keeps similar references collapsed until a search returns results", () => {
+    const html = plain(render(
+      <CircuitDiagramSearch
+        defaultQuery="Bridge Rectifier circuit"
+        experimentTitle="Bridge Rectifier"
+        autoSearch={false}
+      />,
+    ));
+    expect(html).toContain("Show Circuit");
+    expect(html).not.toContain("Similar Circuit Diagrams");
   });
 
   it("only draws the current overlay when asked", () => {

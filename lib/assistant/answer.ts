@@ -62,7 +62,7 @@ function describeQuantities(quantities: readonly ParsedQuantity[]): string[] {
 }
 
 const PROVENANCE =
-  "Answered from LabReady AI's own written content. No language model is connected and no key is used, so this is retrieval and arithmetic rather than generation.";
+  "LabReady AI content · Deterministic retrieval and calculations.";
 
 /** Every answer carries the same statement of where it came from. */
 function withProvenance(blocks: readonly AnswerBlock[]): readonly AnswerBlock[] {

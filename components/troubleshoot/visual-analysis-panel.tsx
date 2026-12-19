@@ -265,7 +265,7 @@ export function VisualAnalysisPanel({
   }
 
   async function submit() {
-    if (photos.length === 0 || busy) return;
+    if ((photos.length === 0 && videos.length === 0) || busy) return;
 
     setError(null);
     setResult(null);
@@ -282,6 +282,9 @@ export function VisualAnalysisPanel({
         ...photos.map((item) => ({ label: item.label, file: item.file })),
         ...analysedVideoFrames.map((frame) => ({ label: frame.label, file: frame.file })),
       ].slice(0, MAX_IMAGES);
+      if (imageFiles.length === 0) {
+        throw new Error("No representative frame could be extracted from the video. Try another supported recording or add a circuit photograph.");
+      }
       prepared = await Promise.all(
         imageFiles.map(async (item) => {
           const image = await prepareImage(item.file);
@@ -386,7 +389,8 @@ export function VisualAnalysisPanel({
   }
 
   const unavailable = capability !== null && !capability.available;
-  const canSubmit = capability?.available === true && photos.length > 0 && consent && !busy;
+  const hasEvidence = photos.length > 0 || videos.length > 0;
+  const canSubmit = capability?.available === true && hasEvidence && consent && !busy;
 
   return (
     <section
@@ -467,7 +471,7 @@ export function VisualAnalysisPanel({
           <dd className="font-medium text-ink">{photos.length}</dd>
         </div>
         <div className="flex items-baseline gap-1.5">
-          <dt className="text-ink-muted">Recordings (not analysed):</dt>
+          <dt className="text-ink-muted">Video recordings:</dt>
           <dd className="font-medium text-ink">{videos.length}</dd>
         </div>
         {capability?.model && (
@@ -501,9 +505,9 @@ export function VisualAnalysisPanel({
           className="mt-0.5 accent-[var(--lr-blue)]"
         />
         <span>
-          I consent to sending the {photos.length || "selected"} photograph
-          {photos.length === 1 ? "" : "s"} above, together with the experiment, component, instrument
-          and problem details I entered, to <strong className="font-semibold">{VISION_PROVIDER_NAME}</strong>{" "}
+          I consent to sending the selected photograph{photos.length === 1 ? "" : "s"}
+          {videos.length > 0 ? " and representative frames from the selected video recording" : ""} above,
+          together with the experiment, component, instrument and problem details I entered, to <strong className="font-semibold">{VISION_PROVIDER_NAME}</strong>{" "}
           (<span className="font-mono text-[11px]">{PROVIDER_HOST}</span>) for AI analysis. This
           analysis is an interpretation, not a measurement, and my files stay in this browser unless
           I tick this box and submit.
@@ -555,8 +559,8 @@ export function VisualAnalysisPanel({
 
       {!busy && !canSubmit && (
         <p className="text-[11px] leading-5 text-ink-muted">
-          {photos.length === 0
-            ? "Attach at least one photograph before submitting. Videos are preserved locally but are not analysed by this service."
+          {!hasEvidence
+            ? "Attach a circuit photograph or supported video before submitting."
             : unavailable
               ? "The analysis service is unavailable, so submission is disabled. Your setup and evidence remain in this browser."
               : !consent

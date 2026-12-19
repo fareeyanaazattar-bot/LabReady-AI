@@ -53,6 +53,8 @@ export type QuantityKind =
  */
 export type AnswerBlock =
   | { kind: "paragraph"; text: string }
+  | { kind: "heading"; text: string; level: 2 | 3 | 4 }
+  | { kind: "code"; language?: string; text: string }
   | {
       kind: "list";
       title?: string;

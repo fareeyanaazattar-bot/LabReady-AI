@@ -44,7 +44,7 @@ export const localKnowledgeProvider: AssistantProvider = {
   label: "Project knowledge base",
   live: false,
   provenance:
-    "Retrieval over LabReady AI's own content, with arithmetic from the tested calculator engine. No model is called.",
+    "LabReady AI content · Deterministic retrieval and calculations",
   answer: answerQuestion,
 };
 

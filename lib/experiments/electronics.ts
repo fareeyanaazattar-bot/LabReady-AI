@@ -35,7 +35,7 @@ const PN_JUNCTION: Experiment = {
   ],
   objectives: [
     "Plot the forward-bias V–I characteristic of a PN junction diode and identify its knee (cut-in) voltage.",
-    "Plot the reverse-bias characteristic and show that the reverse current stays almost constant until breakdown.",
+    "Plot the reverse-bias characteristic and show that the reverse current stays almost constant over the safe reverse-voltage range available from the supply.",
     "Explain the shape of both curves in terms of the depletion region and the barrier potential.",
     "Determine the static forward resistance at a chosen operating point from the plotted graph.",
   ],
@@ -100,6 +100,7 @@ const PN_JUNCTION: Experiment = {
         to: "Diode anode",
         note: "Voltmeter − goes to the diode cathode: across the diode, not across the resistor.",
       },
+      { from: "Voltmeter −", to: "Diode cathode (banded end)" },
     ],
     checks: [
       "Start with the potentiometer at minimum and the supply switched off.",
@@ -205,10 +206,10 @@ const PN_JUNCTION: Experiment = {
     },
   ],
   result: [
-    "The forward characteristic is exponential above a knee voltage of roughly 0.6–0.7 V for silicon, and the current then rises with almost no further increase in voltage.",
-    "The reverse characteristic is a very small, nearly constant current until breakdown.",
-    "Both curves follow the Shockley equation: one exponential, one flat, from a single expression.",
-    "Your record should state the knee voltage and the static resistance you actually measured, not the typical values quoted above.",
+    "The forward readings should show an exponential rise above a knee voltage of roughly 0.6–0.7 V for silicon, with current rising substantially for a small further voltage change.",
+    "The reverse readings should show a very small, nearly constant current over the safe reverse-voltage range; this setup is not intended to reach breakdown.",
+    "Together, the two measured curves can be compared with the Shockley equation: one exponential branch and one low-current reverse branch.",
+    "Report the knee voltage and static resistance calculated from the readings you saved; do not substitute the typical values above.",
   ],
   precautions: [
     "Never connect the diode across the supply without the series resistor — forward current is limited only by the diode itself and it will fail immediately.",
@@ -491,10 +492,10 @@ const ZENER_DIODE: Experiment = {
     },
   ],
   result: [
-    "The reverse characteristic is sharp: once breakdown begins, a large change in current produces almost no change in voltage.",
-    "The measured Zener voltage should be close to the marked value, and the difference is worth reporting rather than hiding.",
-    "The output holds steady over the input and load ranges tested, which is what makes the circuit a usable reference.",
-    "The percentage regulation you compute comes from your own readings; no value is supplied here.",
+    "The reverse readings should show a sharp breakdown region: once breakdown begins, a large current change should produce only a small voltage change.",
+    "Compare the saved Zener-voltage readings with the marked value and report the difference rather than treating the marking as a measurement.",
+    "If the saved input and load sweeps remain nearly constant at the output, the circuit is behaving as a voltage reference over that tested range.",
+    "Calculate percentage regulation from the readings you saved; no measured value is supplied here.",
   ],
   precautions: [
     "Always keep the series resistor in circuit; a Zener directly across a supply will be destroyed instantly.",
@@ -685,7 +686,7 @@ const RECTIFIERS: Experiment = {
   procedure: [
     "With the transformer unplugged, wire the half-wave configuration and have it checked.",
     "Connect the oscilloscope across the load resistor and set the timebase to show two or three cycles.",
-    "Energise the transformer and record the peak voltage V_m from the waveform, then the DC voltage and AC voltage from the multimeter.",
+    "Energise the transformer and record the peak voltage V_m from the waveform, then the DC and RMS output voltages from the multimeter.",
     "Sketch or photograph the output waveform, noting the conduction angle.",
     "Unplug, rebuild as the centre-tap full-wave circuit, and repeat the measurements.",
     "Unplug, rebuild as the bridge rectifier, and repeat the measurements.",
@@ -789,10 +790,10 @@ const RECTIFIERS: Experiment = {
     },
   ],
   result: [
-    "The full-wave configurations deliver roughly twice the DC output of the half-wave circuit for the same secondary voltage, and ripple at twice the supply frequency.",
-    "Measured ripple factors approach 1.21 for half-wave and 0.483 for full-wave once the diode drops are accounted for; the deviation is itself worth reporting.",
-    "A reservoir capacitor reduces ripple sharply, and the measured value tracks I_L / (f C).",
-    "The experiment establishes the comparison; the numbers in your record must be the ones you measured.",
+    "The full-wave readings should show roughly twice the DC output of the half-wave circuit for the same secondary voltage, with ripple at twice the supply frequency.",
+    "Compare measured ripple factors with the ideal references 1.21 for half-wave and 0.483 for full-wave; report the deviation after accounting for diode drops.",
+    "The filtered bridge readings should show reduced ripple, which can be compared with I_L / (f C).",
+    "Use the readings saved from each configuration when reporting the comparison; these guide values are not guaranteed measurements.",
   ],
   precautions: [
     "The mains side of the transformer is lethal. Never rewire it; use a pre-built module and have the instructor check the connection.",
@@ -1064,7 +1065,7 @@ const BJT_COMMON_EMITTER: Experiment = {
       ],
       rows: 10,
       guidance: [
-        "Run the sweep twice, at two different V_CE values, and put both in your record book: the two curves are almost identical, which is the point.",
+        "Run the sweep twice at two different V_CE values and compare the curves; they should be nearly identical in the active region.",
         "The curve is a forward-biased diode characteristic — V_BE barely changes once I_B starts to flow.",
       ],
     },
@@ -1085,10 +1086,10 @@ const BJT_COMMON_EMITTER: Experiment = {
     },
   ],
   result: [
-    "The input characteristic is the forward characteristic of the base-emitter junction: I_B rises exponentially with V_BE and is almost independent of V_CE.",
-    "The output characteristic has a steep saturation region and a nearly flat active region in which I_C is set by I_B.",
-    "β is constant enough in the active region to be a useful design parameter, but it differs between operating points on the same device.",
-    "Your record should quote the β you measured, not the datasheet typical.",
+    "The input readings should resemble the base-emitter forward characteristic: I_B rises exponentially with V_BE and is nearly independent of V_CE over the tested range.",
+    "The output readings should show a steep saturation region and a nearly flat active region in which I_C is set mainly by I_B.",
+    "A β calculated from the saved readings can be useful in the active region, but it varies between operating points on the same device.",
+    "Report the β calculated from your saved readings, not the datasheet typical.",
   ],
   precautions: [
     "Never exceed the collector current or power rating; for the BC547 that is 100 mA, and this experiment should stay below 20 mA.",
@@ -1245,7 +1246,7 @@ const OPAMP_AMPLIFIERS: Experiment = {
     {
       heading: "Why the gain falls at high frequency",
       paragraphs: [
-        "The open-loop gain is not constant: it rolls off at 20 dB per decade above a few hertz and reaches unity at the gain-bandwidth product, about 1 MHz for a 741. Closed-loop gain stays flat until it meets that roll-off, so the closed-loop bandwidth is roughly GBW divided by the closed-loop gain.",
+        "The open-loop gain is not constant: it rolls off at 20 dB per decade above a few hertz and reaches unity at the gain-bandwidth product, about 1 MHz for a 741. The approximate closed-loop bandwidth is GBW divided by noise gain; for an inverting amplifier, noise gain is 1 + R_f/R₁, while for a non-inverting amplifier it equals its closed-loop gain.",
         "A second limit appears at large signals: the output can only change so fast. With a slew rate of 0.5 V/µs, a 1 V peak sine wave is already distorted above about 80 kHz, whatever the small-signal bandwidth suggests.",
       ],
     },
@@ -1271,6 +1272,7 @@ const OPAMP_AMPLIFIERS: Experiment = {
         note: "Rebuild: the input moves to pin 3, and R₁ now goes from pin 2 to ground.",
       },
       { from: "R_f (10 kΩ)", to: "Between pin 2 and the output (pin 6)" },
+      { from: "R₁ (1 kΩ)", to: "Between pin 2 and ground, non-inverting configuration" },
       {
         from: "Oscilloscope channel 1",
         to: "Input signal",
@@ -1287,12 +1289,12 @@ const OPAMP_AMPLIFIERS: Experiment = {
   procedure: [
     "Wire the inverting configuration and have it checked with the supplies off.",
     "Set the generator to a 1 kHz sine wave and confirm about 0.5 V peak on channel 1.",
-    "Observe the output on channel 2 and record the output peak voltage and the gain.",
+    "Observe the output on channel 2 and record both input and output peak voltages; calculate the measured gain from V_out/V_in.",
     "Note the phase relationship between input and output: in the inverting circuit they are 180° apart.",
     "Record the input and output for several amplitudes up to about 1 V peak, checking that the output does not clip against the rails.",
     "Rebuild as the non-inverting circuit and repeat the gain and phase measurements.",
     "Sweep the frequency upward in steps and record the gain at each step until it has fallen to 0.707 of its low-frequency value.",
-    "From the −3 dB frequency, compute the gain-bandwidth product and compare it with the datasheet figure.",
+    "For the non-inverting circuit, use its closed-loop gain for the gain-bandwidth estimate; for the inverting circuit, use noise gain (1 + R_f/R₁), not the magnitude of the signal gain.",
     "At a frequency well above the small-signal limit, increase the amplitude until the output visibly becomes a triangle wave, and note the frequency and amplitude at which that begins.",
   ],
   formulas: [
@@ -1317,14 +1319,14 @@ const OPAMP_AMPLIFIERS: Experiment = {
       note: "Never below 1: with R_f = 0 the amplifier becomes a unity-gain buffer.",
     },
     {
-      expression: "GBW ≈ A_v × f_−3dB",
+      expression: "GBW ≈ A_noise × f_−3dB",
       caption: "Gain-bandwidth product",
       variables: [
         { symbol: "GBW", meaning: "Gain-bandwidth product", unit: "Hz" },
-        { symbol: "A_v", meaning: "Closed-loop gain at low frequency", unit: "—" },
+        { symbol: "A_noise", meaning: "Noise gain; 1 + R_f/R₁ for the inverting configuration", unit: "—" },
         { symbol: "f_−3dB", meaning: "Frequency at which gain falls to 0.707 of its low-frequency value", unit: "Hz" },
       ],
-      note: "About 1 MHz for a µA741. Doubling the closed-loop gain halves the bandwidth.",
+      note: "About 1 MHz for a µA741. Use noise gain for the inverting configuration; doubling noise gain halves the approximate bandwidth.",
     },
     {
       expression: "f_max = SR / (2π V_p)",
@@ -1342,11 +1344,11 @@ const OPAMP_AMPLIFIERS: Experiment = {
     steps: [
       "Inverting gain: A_v = −R_f/R₁ = −10 000/1 000 = −10",
       "Non-inverting gain: A_v = 1 + R_f/R₁ = 1 + 10 = 11",
-      "Small-signal bandwidth, inverting: f_−3dB = GBW/|A_v| = 1 MHz/10 = 100 kHz",
+      "Small-signal bandwidth, inverting: noise gain = 1 + R_f/R₁ = 11; f_−3dB ≈ GBW/A_noise = 1 MHz/11 = 90.9 kHz",
       "Slew-rate limit at 1 V peak: f_max = 0.5 × 10⁶ / (2π × 1) = 79.6 kHz",
     ],
     answer:
-      "Gains of −10 and +11, with a bandwidth of about 100 kHz. In practice the slew rate limits a 1 V signal to about 80 kHz first, so the output distorts before the small-signal bandwidth is reached — a result worth observing directly.",
+      "Gains of −10 and +11, with an inverting noise-gain bandwidth of about 90.9 kHz. In practice the slew rate limits a 1 V signal to about 80 kHz first, so the output distorts before the small-signal bandwidth is reached — a result worth observing directly.",
   },
   observations: [
     {
@@ -1369,6 +1371,7 @@ const OPAMP_AMPLIFIERS: Experiment = {
       caption: "Frequency response",
       columns: [
         { key: "f", label: "Frequency", unit: "Hz", placeholder: "1000" },
+        { key: "vin", label: "Input peak", unit: "V", placeholder: "0.50" },
         { key: "vout", label: "Output peak", unit: "V", placeholder: "0.00" },
         { key: "gain", label: "Gain", placeholder: "" },
         { key: "note", label: "Waveform", placeholder: "sine / distorted" },
@@ -1382,10 +1385,10 @@ const OPAMP_AMPLIFIERS: Experiment = {
     },
   ],
   result: [
-    "Both configurations give a gain set by a resistor ratio rather than by the op-amp itself, which is the practical value of negative feedback.",
-    "The inverting amplifier shows a 180° phase inversion; the non-inverting amplifier does not, and its gain is never below 1.",
-    "Gain falls with frequency at a rate consistent with a roughly constant gain-bandwidth product.",
-    "At large amplitudes the output becomes slew-limited before the small-signal bandwidth predicts, which is a real and reportable limitation.",
+    "The saved measurements should show that both gains are set mainly by resistor ratios, demonstrating the practical value of negative feedback.",
+    "The inverting readings should show a 180° phase inversion; the non-inverting readings should remain in phase, with gain not below 1 in the ideal model.",
+    "The saved frequency sweep can be compared with the approximately constant gain-bandwidth-product model.",
+    "At large amplitudes, the saved waveform and frequency readings may show slew limiting before the small-signal bandwidth limit; report it only if observed.",
   ],
   precautions: [
     "Use a dual supply with a common ground. A single supply will not work for this circuit without additional biasing.",
@@ -1439,7 +1442,7 @@ const OPAMP_AMPLIFIERS: Experiment = {
     {
       question: "What is a virtual ground, and why does the inverting input behave like one?",
       answer:
-        "It is a node held at almost 0 V without being connected to ground. Negative feedback forces the difference between the two inputs to nearly zero; since the non-inverting input is grounded, the inverting input is driven to the same potential, while drawing no current.",
+        "It is a node held at almost 0 V without being connected to ground. When negative feedback is operating and the op-amp remains in its linear region rather than saturating, feedback forces the input difference close to zero; since the non-inverting input is grounded, the inverting input is driven near the same potential while drawing negligible current.",
     },
     {
       question: "Why can the non-inverting amplifier never have a gain below 1?",
@@ -1454,7 +1457,7 @@ const OPAMP_AMPLIFIERS: Experiment = {
     {
       question: "What is the gain-bandwidth product, and what does it mean practically?",
       answer:
-        "It is the frequency at which the open-loop gain falls to 1 — about 1 MHz for a 741. Because the closed-loop response is flat until it meets the open-loop roll-off, closed-loop bandwidth is approximately GBW divided by closed-loop gain: doubling the gain halves the bandwidth.",
+        "It is the frequency at which the open-loop gain falls to 1 — about 1 MHz for a 741. Approximate closed-loop bandwidth is GBW divided by noise gain: for an inverting amplifier, noise gain is 1 + R_f/R₁; for a non-inverting amplifier it equals the closed-loop gain. Doubling noise gain therefore approximately halves the bandwidth.",
     },
     {
       question: "What is slew rate, and how is it different from bandwidth?",

@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, ExternalLink, Info, ShieldAlert, Sigma } from "l
 import { ObservationTable } from "@/components/experiments/observation-table";
 import {
   ComponentExplorer,
-  ExperimentProgress,
+  ExperimentProgressToggle,
   FormulaCalculator,
   LearningCheck,
 } from "@/components/experiments/experiment-interactions";
@@ -16,6 +16,7 @@ import { CircuitStateProvider } from "@/components/circuits/circuit-state";
 import { CircuitWorkbench } from "@/components/circuits/circuit-workbench";
 import { ExperimentCircuitAnalysisView } from "@/components/circuits/experiment-circuit-analysis";
 import { ExperimentVisualizationPanel } from "@/components/circuits/experiment-visualization-panel";
+import { CircuitDiagramSearch } from "@/components/circuits/circuit-diagram-search";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody } from "@/components/ui/card";
 import { validateSourceUrl } from "@/lib/ai/sources";
@@ -23,6 +24,7 @@ import { getCircuit } from "@/lib/circuits";
 import { categoryLabel, type Experiment } from "@/lib/experiments";
 import { circuitsForExperiment } from "@/lib/experiments/circuit-links";
 import type { ExperimentRecord } from "@/lib/experiments/model";
+import { EXPERIMENT_PROGRESS_ITEMS } from "@/lib/experiments/progress";
 
 /**
  * One experiment, in full.
@@ -35,23 +37,7 @@ import type { ExperimentRecord } from "@/lib/experiments/model";
  * jump straight to the procedure or the observation table.
  */
 
-const BASE_SECTIONS = [
-  { id: "overview", label: "Overview" },
-  { id: "apparatus", label: "Apparatus" },
-  { id: "components", label: "Component explorer" },
-  { id: "circuit", label: "Circuit diagram" },
-  { id: "theory", label: "Theory" },
-  { id: "setup", label: "Circuit & setup" },
-  { id: "procedure", label: "Procedure" },
-  { id: "formulas", label: "Formulas" },
-  { id: "example", label: "Worked example" },
-  { id: "observations", label: "Observations" },
-  { id: "result", label: "Result" },
-  { id: "precautions", label: "Precautions" },
-  { id: "viva", label: "Viva" },
-  { id: "quiz", label: "Viva Quiz" },
-  { id: "learning", label: "Learning check" },
-] as const;
+const BASE_SECTIONS = EXPERIMENT_PROGRESS_ITEMS;
 
 const SOURCES_SECTION = { id: "sources", label: "Sources" } as const;
 
@@ -146,6 +132,13 @@ export function ExperimentDetail({
   const calculations = isRecord ? (experiment.calculations ?? []) : [];
   const media = isRecord ? (experiment.media ?? []) : [];
   const sources = isRecord ? experiment.sources : [];
+  const circuitSearchTerms = Array.from(
+    new Set([
+      ...experiment.apparatus.slice(0, 3).map((item) => item.name),
+      ...(isRecord ? (experiment.components ?? []).slice(0, 3).map((item) => item.name) : []),
+    ]),
+  );
+  const externalDiagramQuery = [experiment.title, ...circuitSearchTerms.slice(0, 2)].join(" ");
   const contentNotes =
     experiment.contentNotes.length > 0
       ? experiment.contentNotes
@@ -214,6 +207,10 @@ export function ExperimentDetail({
 
           <div className="flex flex-wrap items-center gap-3">
             <PrintButton />
+            <ExperimentProgressToggle
+              slug={experiment.slug}
+              items={EXPERIMENT_PROGRESS_ITEMS}
+            />
             {actions}
             <dl className="flex flex-wrap items-center gap-x-5 gap-y-1.5 font-mono text-[11px] text-ink-muted">
               <div className="flex gap-1.5">
@@ -231,10 +228,6 @@ export function ExperimentDetail({
             </dl>
           </div>
 
-          <ExperimentProgress
-            slug={experiment.slug}
-            items={sections.filter((section) => section.id !== "sources").map((section) => ({ id: section.id, label: section.label }))}
-          />
         </header>
 
         <div className="grid gap-7 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start">
@@ -342,36 +335,6 @@ export function ExperimentDetail({
                 }
               />
               <div className="mt-4 flex flex-col gap-4">
-                {media.length > 0 && (
-                  <Card>
-                    <CardBody className="flex flex-col gap-3 p-3 sm:p-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="text-sm font-semibold text-ink">
-                          Attached diagram or reference image
-                        </h3>
-                        <Badge tone="warn">Unverified attachment</Badge>
-                      </div>
-                      <ul className="flex flex-col gap-3">
-                        {media.map((item, index) => (
-                          <li
-                            key={`${index}-${item.name}`}
-                            className="flex flex-col gap-2 rounded-xl border border-line bg-surface-2 p-3"
-                          >
-                            {/* eslint-disable-next-line @next/next/no-img-element -- a data: URL stored in IndexedDB cannot go through the Next.js image optimiser */}
-                            <img
-                              src={item.src}
-                              alt={item.name || "Attached diagram"}
-                              className="max-h-96 w-full rounded-lg border border-line bg-panel object-contain"
-                            />
-                            <p className="text-xs text-ink-soft">
-                              {item.caption || item.name}
-                            </p>
-                          </li>
-                        ))}
-                      </ul>
-                    </CardBody>
-                  </Card>
-                )}
                 {experiment.circuitAnalysis ? (
                   <Card>
                     <CardBody className="p-3 sm:p-4">
@@ -424,6 +387,43 @@ export function ExperimentDetail({
                     </p>
                   </div>
                 )}
+                <CircuitDiagramSearch
+                  key={`${experiment.slug}-external-diagrams`}
+                  defaultQuery={externalDiagramQuery}
+                  experimentTitle={experiment.title}
+                  relatedTerms={circuitSearchTerms}
+                  autoSearch={false}
+                />
+                {media.length > 0 && (
+                  <Card>
+                    <CardBody className="flex flex-col gap-3 p-3 sm:p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-sm font-semibold text-ink">
+                          Attached diagram or reference image
+                        </h3>
+                        <Badge tone="warn">Unverified attachment</Badge>
+                      </div>
+                      <ul className="flex flex-col gap-3">
+                        {media.map((item, index) => (
+                          <li
+                            key={`${index}-${item.name}`}
+                            className="flex flex-col gap-2 rounded-xl border border-line bg-surface-2 p-3"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element -- a data: URL stored in IndexedDB cannot go through the Next.js image optimiser */}
+                            <img
+                              src={item.src}
+                              alt={item.name || "Attached diagram"}
+                              className="max-h-96 w-full rounded-lg border border-line bg-panel object-contain"
+                            />
+                            <p className="text-xs text-ink-soft">
+                              {item.caption || item.name}
+                            </p>
+                          </li>
+                        ))}
+                      </ul>
+                    </CardBody>
+                  </Card>
+                )}
                 {/* An experiment with no analysis view has no Waveform mode to
                     select, so its visualisation is shown here instead. It is the
                     same panel, from the same mapping — this is a placement, not a
@@ -447,46 +447,48 @@ export function ExperimentDetail({
             </section>
 
             <section id="theory" className="scroll-mt-24">
-              <SectionHeading
-                id="theory"
-                index={step("theory")}
-                title="Theory"
-                hint={experiment.theory.length > 0 ? "Tap a heading to collapse" : undefined}
-              />
               {experiment.theory.length > 0 ? (
-                <div className="mt-4 flex flex-col gap-2">
-                  {experiment.theory.map((section, index) => (
-                    <details
-                      key={`${index}-${section.heading}`}
-                      open
-                      className="group rounded-xl border border-line bg-panel open:border-line-strong"
-                    >
-                      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
-                        {section.heading}
-                        <span
-                          aria-hidden="true"
-                          className="font-mono text-[11px] text-ink-muted transition-transform duration-200 group-open:rotate-90"
-                        >
-                          ›
-                        </span>
-                      </summary>
-                      <div className="flex flex-col gap-3 border-t border-line px-4 py-3.5">
-                        {section.paragraphs.map((paragraph, pIndex) => (
-                          <p
-                            key={`${pIndex}-${paragraph}`}
-                            className="text-sm leading-7 text-ink-soft"
-                          >
-                            {paragraph}
-                          </p>
-                        ))}
-                      </div>
-                    </details>
-                  ))}
-                </div>
+                <details className="group rounded-xl border border-line bg-panel open:border-line-strong">
+                  <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                    <div className="flex items-baseline gap-3 px-4 py-3">
+                      <span className="font-mono text-[11px] tabular-nums text-ink-muted">
+                        {String(step("theory")).padStart(2, "0")}
+                      </span>
+                      <span className="text-lg font-semibold tracking-tight text-ink">Theory</span>
+                      <span className="ml-auto hidden font-mono text-[11px] text-ink-muted sm:block">
+                        Expand to study
+                      </span>
+                      <span aria-hidden="true" className="font-mono text-[11px] text-ink-muted transition-transform duration-200 group-open:rotate-90">›</span>
+                    </div>
+                  </summary>
+                  <div className="flex flex-col gap-2 border-t border-line p-3 sm:p-4">
+                    {experiment.theory.map((section, index) => (
+                      <details
+                        key={`${index}-${section.heading}`}
+                        className="group rounded-xl border border-line bg-panel open:border-line-strong"
+                      >
+                        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
+                          {section.heading}
+                          <span aria-hidden="true" className="font-mono text-[11px] text-ink-muted transition-transform duration-200 group-open:rotate-90">›</span>
+                        </summary>
+                        <div className="flex flex-col gap-3 border-t border-line px-4 py-3.5">
+                          {section.paragraphs.map((paragraph, pIndex) => (
+                            <p key={`${pIndex}-${paragraph}`} className="text-sm leading-7 text-ink-soft">
+                              {paragraph}
+                            </p>
+                          ))}
+                        </div>
+                      </details>
+                    ))}
+                  </div>
+                </details>
               ) : (
-                <div className="mt-4">
-                  <EmptySectionNote message="No theory section was added to this experiment." />
-                </div>
+                <>
+                  <SectionHeading id="theory" index={step("theory")} title="Theory" />
+                  <div className="mt-4">
+                    <EmptySectionNote message="No theory section was added to this experiment." />
+                  </div>
+                </>
               )}
             </section>
 
@@ -816,17 +818,13 @@ export function ExperimentDetail({
                 {experiment.result.length > 0 ? (
                   <>
                     <p className="text-sm leading-6 text-ink-soft">
-                      What this experiment is intended to establish:
+                      Expected interpretation — compare these points with your saved readings.
                     </p>
                     <BulletList items={experiment.result} />
                   </>
                 ) : (
                   <EmptySectionNote message="No result expectations were added to this experiment." />
                 )}
-                <p className="rounded-lg border border-line bg-surface-2 px-3.5 py-2.5 text-xs leading-5 text-ink-soft">
-                  No result is claimed for you. The conclusions belong in your record
-                  book, written from the readings you took.
-                </p>
               </div>
             </section>
 
@@ -995,9 +993,9 @@ export function ExperimentDetail({
               </section>
             )}
 
-            <section aria-label="Content review" data-print="hide" className="scroll-mt-24">
+            <section aria-label="Technical notes" data-print="hide" className="scroll-mt-24">
               <div className="rounded-xl border border-dashed border-line-strong bg-panel/70 px-4 py-3.5">
-                <h2 className="lr-label">Content review notes</h2>
+                <h2 className="lr-label">Technical notes</h2>
                 <ul className="mt-2 flex flex-col gap-1.5 text-xs leading-5 text-ink-soft">
                   {contentNotes.map((note, index) => (
                     <li key={`${index}-${note}`} className="flex gap-2">

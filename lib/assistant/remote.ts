@@ -243,29 +243,29 @@ export async function askLiveAssistant(
 
 const BULLET = /^[-*•]\s+/;
 const NUMBERED = /^\d+[.)]\s+/;
+const FENCE = /^\s*```\s*([\w+-]+)?\s*$/;
+const HEADING = /^\s*(#{1,6})\s+(.+?)\s*#*\s*$/;
+const HORIZONTAL_RULE = /^\s*(?:(?:-\s*){3,}|(?:\*\s*){3,}|(?:_\s*){3,})$/;
 
-/**
- * Split a model's plain text into the block union the UI already renders.
- *
- * No Markdown library and no `dangerouslySetInnerHTML`: the model's output is
- * untrusted text, and the design system decides what a list or a formula looks
- * like. A paragraph is a paragraph, a run of `-` lines is a list, and anything
- * stranger stays a paragraph — which is safe, not clever.
- */
-export function textToBlocks(text: string): AnswerBlock[] {
-  const trimmed = text.trim();
-  if (trimmed.length === 0) return [];
-
-  const blocks: AnswerBlock[] = [];
-
-  for (const chunk of trimmed.split(/\n\s*\n/)) {
+function flushTextSegment(text: string, blocks: AnswerBlock[]) {
+  for (const chunk of text.split(/\n\s*\n/)) {
     const paragraph = chunk.trim();
     if (paragraph.length === 0) continue;
 
-    const lines = paragraph
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter((line) => line.length > 0);
+    const rawLines = paragraph.split(/\r?\n/).filter((line) => !HORIZONTAL_RULE.test(line));
+    const lines = rawLines.map((line) => line.trim()).filter((line) => line.length > 0);
+    if (lines.length === 0) continue;
+
+    const heading = lines[0].match(HEADING);
+    if (heading) {
+      blocks.push({
+        kind: "heading",
+        level: Math.min(heading[1].length + 1, 4) as 2 | 3 | 4,
+        text: heading[2].trim(),
+      });
+      lines.shift();
+      if (lines.length === 0) continue;
+    }
 
     const bullets = lines.filter((line) => BULLET.test(line));
     const numbered = lines.filter((line) => NUMBERED.test(line));
@@ -287,8 +287,60 @@ export function textToBlocks(text: string): AnswerBlock[] {
       continue;
     }
 
-    blocks.push({ kind: "paragraph", text: paragraph });
+    blocks.push({ kind: "paragraph", text: lines.join("\n") });
   }
+}
+
+/**
+ * Split a model's plain text into the block union the UI already renders.
+ *
+ * No Markdown library and no `dangerouslySetInnerHTML`: the model's output is
+ * untrusted text, and the design system decides what a list or a formula looks
+ * like. A paragraph is a paragraph, a run of `-` lines is a list, and anything
+ * stranger stays a paragraph — which is safe, not clever.
+ */
+export function textToBlocks(text: string): AnswerBlock[] {
+  const trimmed = text.trim();
+  if (trimmed.length === 0) return [];
+
+  const blocks: AnswerBlock[] = [];
+
+  let textLines: string[] = [];
+  let codeLines: string[] | null = null;
+  let codeLanguage: string | undefined;
+
+  const flushText = () => {
+    if (textLines.length > 0) flushTextSegment(textLines.join("\n"), blocks);
+    textLines = [];
+  };
+
+  const flushCode = () => {
+    if (codeLines !== null) {
+      blocks.push({ kind: "code", language: codeLanguage, text: codeLines.join("\n") });
+      codeLines = null;
+      codeLanguage = undefined;
+    }
+  };
+
+  for (const line of trimmed.split(/\r?\n/)) {
+    const fence = line.match(FENCE);
+    if (fence) {
+      if (codeLines === null) {
+        flushText();
+        codeLines = [];
+        codeLanguage = fence[1];
+      } else {
+        flushCode();
+      }
+      continue;
+    }
+
+    if (codeLines !== null) codeLines.push(line);
+    else textLines.push(line);
+  }
+
+  flushText();
+  flushCode();
 
   return blocks.length > 0 ? blocks : [{ kind: "paragraph", text: trimmed }];
 }
@@ -355,6 +407,10 @@ export function answerToText(answer: AssistantAnswer): string {
     .map((block) => {
       switch (block.kind) {
         case "paragraph":
+          return block.text;
+        case "heading":
+          return block.text;
+        case "code":
           return block.text;
         case "list":
           return block.items.join("\n");

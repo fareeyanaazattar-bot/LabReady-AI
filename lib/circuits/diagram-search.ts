@@ -101,10 +101,34 @@ const OFF_TOPIC = [
   "mosfet",
   "jfet",
   "igbt",
+  "breakdown",
+  "zener",
 ];
 
 /** File names that are equipment photographs rather than drawings. */
 const NOT_A_DIAGRAM = ["apparatus", "zoom", "photo", "photograph", "bench", "equipment", "kit"];
+
+/** Useful measurement references that must not be presented as schematics. */
+const NOT_A_SCHEMATIC = ["characteristic", "curve", "graph", "plot", "chart", "waveform", "oscillogram", "block diagram"];
+
+const TOPOLOGY_ANCHORS: readonly [RegExp, readonly string[]][] = [
+  [/\bzener\b/i, ["zener"]],
+  [/\brectifier\b/i, ["rectifier"]],
+  [/\binverting\b/i, ["inverting"]],
+  [/\bhalf[- ]wave\b/i, ["half-wave", "half wave"]],
+  [/\bpn\b|\bjunction\b/i, ["pn", "junction"]],
+  [/common[- ]emitter|\bbjt\b/i, ["common-emitter", "common emitter", "transistor", "bjt"]],
+  [/\b555\b|astable|monostable/i, ["555", "timer", "multivibrator"]],
+  [/r\s*[-–]?\s*2r|ladder\s*dac/i, ["r-2r", "r2r", "ladder", "dac"]],
+  [/resonance|\brlc\b/i, ["resonance", "rlc"]],
+  [/\brc\b|charging|discharging/i, ["rc", "capacitor", "charging", "discharging"]],
+  [/thevenin/i, ["thevenin"]],
+  [/norton/i, ["norton"]],
+  [/kirchhoff|\bkvl\b|\bkcl\b/i, ["kirchhoff", "kvl", "kcl"]],
+];
+
+const TECHNICAL_FOCUS_TERMS = ["regulat", "stabil", "shunt", "load", "supply", "series"];
+const ZENER_UNRELATED_TERMS = ["protection", "noise", "equivalent", "forward"];
 
 /** File names that are a symbol or an icon, not a circuit. */
 const SYMBOL_ONLY = ["symbol", "icon", "logo"];
@@ -120,6 +144,79 @@ const LANGUAGE_SUFFIX = /-(?:ar|bn|ca|cs|da|de|el|es|fa|fi|fr|he|hi|hu|id|it|ja|
 
 /** Anything outside the Latin script: the guide is written in English. */
 const NON_LATIN = /[^\u0000-\u024f\u2000-\u206f]/;
+
+type QueryAliasGroup = {
+  matches: RegExp;
+  aliases: readonly string[];
+};
+
+/** Technical names that Commons uses for the same laboratory circuit. */
+const QUERY_ALIAS_GROUPS: readonly QueryAliasGroup[] = [
+  {
+    matches: /\bzener\b.*\b(?:characteristic|regulat|stabil)|\b(?:regulat|stabil).*\bzener\b/i,
+    aliases: [
+      "Zener diode voltage regulator circuit diagram",
+      "Zener diode regulated DC power supply schematic",
+      "Zener diode shunt voltage regulator circuit",
+      "Zener diode reverse bias voltage regulation circuit",
+      "Zener diode series resistor load circuit",
+      "Zener diode voltage stabilizer circuit schematic",
+    ],
+  },
+  {
+    matches: /\binverting\b.*\bamplifier\b|\bamplifier\b.*\binverting\b/i,
+    aliases: ["op-amp inverting configuration circuit", "inverting operational amplifier schematic"],
+  },
+  {
+    matches: /\bhalf[- ]wave\b.*\brectifier\b/i,
+    aliases: ["single diode half-wave rectifier circuit", "half-wave rectifier diode schematic"],
+  },
+  {
+    matches: /\bpn\b.*\bjunction\b|\bjunction\b.*\bdiode\b/i,
+    aliases: ["PN diode forward and reverse bias test circuit", "PN junction diode biasing schematic"],
+  },
+  {
+    matches: /\bcommon[- ]emitter\b|\bbjt\b/i,
+    aliases: ["BJT common emitter amplifier circuit", "common emitter transistor schematic"],
+  },
+  {
+    matches: /\brc\b/i,
+    aliases: ["RC charging discharging circuit schematic", "RC transient response circuit"],
+  },
+  {
+    matches: /resonance|\brlc\b/i,
+    aliases: ["series RLC resonance circuit schematic", "parallel resonance RLC circuit"],
+  },
+  {
+    matches: /\b555\b|astable|monostable/i,
+    aliases: ["NE555 astable multivibrator circuit schematic", "NE555 monostable multivibrator circuit schematic"],
+  },
+  {
+    matches: /r\s*[-–]?\s*2r|ladder\s*dac/i,
+    aliases: ["R-2R ladder DAC circuit schematic", "digital to analog R-2R ladder circuit"],
+  },
+  {
+    matches: /thevenin/i,
+    aliases: ["Thevenin equivalent circuit laboratory schematic"],
+  },
+  {
+    matches: /norton/i,
+    aliases: ["Norton equivalent circuit laboratory schematic"],
+  },
+  {
+    matches: /kirchhoff|\bkvl\b|\bkcl\b/i,
+    aliases: ["Kirchhoff laws electrical network circuit schematic"],
+  },
+];
+
+/** Return the technical alternatives applicable to one experiment/query. */
+export function diagramQueryAliases(experimentTitle: string): string[] {
+  const aliases: string[] = [];
+  for (const group of QUERY_ALIAS_GROUPS) {
+    if (group.matches.test(experimentTitle)) aliases.push(...group.aliases);
+  }
+  return aliases;
+}
 
 /**
  * Split a file title into searchable words.
@@ -148,6 +245,11 @@ function tokenMatches(token: string, term: string): boolean {
   if (token === term) return true;
   if (term.length >= 4 && token.startsWith(term)) return true;
   if (token.length >= 4 && term.startsWith(token)) return true;
+  let commonPrefix = 0;
+  while (commonPrefix < token.length && commonPrefix < term.length && token[commonPrefix] === term[commonPrefix]) {
+    commonPrefix += 1;
+  }
+  if (commonPrefix >= 6) return true;
   return false;
 }
 
@@ -189,9 +291,9 @@ function shapeQuery(clause: string, suffix: string, configuration?: string): str
   return parts.join(" ").replace(/\s+/g, " ").trim();
 }
 
-/** A characteristics experiment is answered by a curve, a configuration by a schematic. */
-function suffixFor(title: string): "characteristic" | "circuit" {
-  return /characteristic/i.test(title) ? "characteristic" : "circuit";
+/** Circuit-reference searches always ask for a schematic, never a measurement plot. */
+function suffixFor(): "circuit" {
+  return "circuit";
 }
 
 /**
@@ -211,7 +313,7 @@ function suffixFor(title: string): "characteristic" | "circuit" {
 export function diagramQuery(experimentTitle: string, configuration?: string): string {
   const clauses = clausesOf(experimentTitle);
   const head = clauses[clauses.length - 1] ?? experimentTitle;
-  return shapeQuery(head, suffixFor(experimentTitle), configuration);
+  return shapeQuery(head, suffixFor(), configuration);
 }
 
 /**
@@ -231,14 +333,12 @@ export function diagramQuery(experimentTitle: string, configuration?: string): s
  * presented as the first query's answer.
  */
 export function diagramQueries(experimentTitle: string, configuration?: string): string[] {
-  const suffix = suffixFor(experimentTitle);
+  const suffix = suffixFor();
   const clauses = clausesOf(experimentTitle);
   const candidates = [
     diagramQuery(experimentTitle, configuration),
-    clauses.length > 1
-      ? shapeQuery(clauses[0], suffix, configuration)
-      : "",
-    characteristicQuery(experimentTitle),
+    clauses.length > 1 ? shapeQuery(clauses[0], suffix, configuration) : "",
+    ...diagramQueryAliases(experimentTitle),
   ];
 
   const seen = new Set<string>();
@@ -250,6 +350,23 @@ export function diagramQueries(experimentTitle: string, configuration?: string):
     ordered.push(candidate);
   }
   return ordered;
+}
+
+/** Combine progressive search batches, retaining the strongest duplicate. */
+export function mergeDiagramReferences(
+  batches: readonly (readonly DiagramReference[])[],
+): DiagramReference[] {
+  const merged = new Map<string, DiagramReference>();
+  for (const batch of batches) {
+    for (const reference of batch) {
+      const key = reference.sourceUrl.toLowerCase() || reference.id.toLowerCase();
+      const previous = merged.get(key);
+      if (!previous || reference.score > previous.score) merged.set(key, reference);
+    }
+  }
+  return [...merged.values()]
+    .sort((a, b) => b.score - a.score || a.title.localeCompare(b.title))
+    .slice(0, MAX_REFERENCES);
 }
 
 /**
@@ -328,15 +445,28 @@ export function scoreReference(
   if (/characteristic|curve/.test(titleText)) score += 1;
 
   for (const offTopic of OFF_TOPIC) {
-    if (titleText.includes(offTopic) && !query.toLowerCase().includes(offTopic)) score -= 8;
+    if (titleText.includes(offTopic) && !query.toLowerCase().includes(offTopic)) return 0;
   }
-  if (NOT_A_DIAGRAM.some((word) => titleText.includes(word))) score -= 10;
+  const descriptionText = candidate.description.toLowerCase();
+  if (
+    NOT_A_DIAGRAM.some((word) => titleText.includes(word) || descriptionText.includes(word))
+  ) return 0;
+  if (NOT_A_SCHEMATIC.some((word) => titleText.includes(word))) return 0;
+  for (const [queryAnchor, candidateAnchors] of TOPOLOGY_ANCHORS) {
+    if (queryAnchor.test(query) && !candidateAnchors.some((anchor) => titleText.includes(anchor) || descriptionText.includes(anchor))) {
+      return 0;
+    }
+  }
+  for (const term of TECHNICAL_FOCUS_TERMS) {
+    if (query.includes(term) && (titleText.includes(term) || descriptionText.includes(term))) score += 6;
+  }
+  if (query.includes("zener")) {
+    for (const term of ZENER_UNRELATED_TERMS) {
+      if (titleText.includes(term) && !query.includes(term)) return 0;
+    }
+  }
   if (SYMBOL_ONLY.some((word) => titleText.includes(word))) score -= 6;
-  // A plot of a waveform answers a different question from "what is the circuit
-  // for this experiment", which is what the query asks.
-  if (/waveform|oscillogram/.test(titleText) && query.includes("circuit")) score -= 4;
-  if (NON_LATIN.test(candidate.title)) score -= 8;
-  if (LANGUAGE_SUFFIX.test(candidate.title)) score -= 6;
+  if (NON_LATIN.test(candidate.title) || LANGUAGE_SUFFIX.test(candidate.title)) return 0;
 
   return score;
 

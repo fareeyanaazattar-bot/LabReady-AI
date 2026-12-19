@@ -25,7 +25,7 @@ function notices(answer: AssistantAnswer) {
   return ofKind(answer, "notice");
 }
 
-const PROVENANCE_FRAGMENT = "No language model is connected";
+const PROVENANCE_FRAGMENT = "LabReady AI content · Deterministic retrieval and calculations";
 
 describe("the seven questions from the brief", () => {
   const questions = [

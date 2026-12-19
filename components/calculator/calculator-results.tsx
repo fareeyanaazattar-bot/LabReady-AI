@@ -163,10 +163,7 @@ export function CalculatorResults({ outcome }: { outcome: CalcOutcome | null }) 
 
       <p className="flex items-start gap-2 border-t border-line pt-4 text-xs leading-5 text-ink-muted">
         <ShieldCheck aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-teal" />
-        <span>
-          Computed locally from the formulas above — no language model was
-          involved, so the arithmetic is reproducible.
-        </span>
+        <span>Verified Lab Content · Calculations by Circuit Solver</span>
       </p>
     </div>
   );

@@ -545,9 +545,15 @@ export function studentSlug(id: string): string {
   return slug;
 }
 
-export function newRecordId(now: string, sequence = 0): string {
+export function newRecordId(now: string, sequence?: number): string {
   const stamp = now.replace(/[^0-9]/g, "").slice(0, 14);
-  return `student:${stamp}-${sequence.toString(36)}`;
+  const suffix =
+    sequence === undefined
+      ? typeof globalThis.crypto?.randomUUID === "function"
+        ? globalThis.crypto.randomUUID()
+        : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+      : sequence.toString(36);
+  return `student:${stamp}-${suffix}`;
 }
 
 /**

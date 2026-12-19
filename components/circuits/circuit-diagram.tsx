@@ -362,7 +362,7 @@ function Npn({ x, y }: { x: number; y: number }) {
 }
 
 /** Op-amp: triangle with the inverting input on top. */
-function OpAmp({ x, y }: { x: number; y: number }) {
+function OpAmp({ x, y, showSupplies = false }: { x: number; y: number; showSupplies?: boolean }) {
   return (
     <g>
       <path
@@ -374,6 +374,14 @@ function OpAmp({ x, y }: { x: number; y: number }) {
       />
       <T x={x + 10} y={y - 28} anchor="start" soft={false}>−</T>
       <T x={x + 10} y={y + 33} anchor="start" soft={false}>+</T>
+      {showSupplies && (
+        <>
+          <W d={`M${x + 45} ${y - 60} V${y - 88}`} />
+          <W d={`M${x + 45} ${y + 60} V${y + 88}`} />
+          <T x={x + 45} y={y - 96}>+Vcc</T>
+          <T x={x + 45} y={y + 104}>−Vee</T>
+        </>
+      )}
     </g>
   );
 }
@@ -1443,50 +1451,57 @@ function BjtDiagram({ selectedId, onSelect, showCurrent }: DiagramProps) {
 function InvertingDiagram({ selectedId, onSelect }: DiagramProps) {
   return (
     <Frame label="Inverting amplifier schematic">
-      {/* input loop */}
-      <W d="M84 125 H70 V240" />
-      <W d="M96 125 H177" />
-      <W d="M223 125 H300" />
-      {/* non-inverting input to ground */}
-      <W d="M300 175 H255 V240" />
-      {/* feedback */}
-      <W d="M390 150 H470 V55 H255 V125" />
-      <W d="M470 150 H500" />
+      <W d="M84 100 V280 H300" />
+      <W d="M96 100 H177" />
+      <W d="M223 100 H300" />
+      <W d="M300 220 V280" />
+      <W d="M300 100 V55 H397" />
+      <W d="M443 55 H500 V160 H390" />
+      <W d="M390 160 H530" />
 
       <Part id="source" label="the input source" selectedId={selectedId} onSelect={onSelect}>
         <g>
-          <Battery x={90} y={125} label="V_in" vertical={false} />
+          <Battery x={90} y={100} label="V_in" vertical={false} />
         </g>
       </Part>
       <Part id="rin" label="R_in" selectedId={selectedId} onSelect={onSelect}>
-        <Resistor x={200} y={125} label="R_in" />
+        <Resistor x={200} y={100} label="R₁" />
       </Part>
       <Part id="rf" label="R_f" selectedId={selectedId} onSelect={onSelect}>
-        <Resistor x={360} y={55} label="R_f" />
+        <Resistor x={420} y={55} label="R_f" />
       </Part>
       <Part id="opamp" label="the op-amp" selectedId={selectedId} onSelect={onSelect}>
-        <OpAmp x={300} y={150} />
-        <T x={392} y={122} anchor="start">U₁</T>
+        <OpAmp x={300} y={160} />
+        <T x={400} y={132} anchor="start">U₁</T>
       </Part>
 
-      <Dot x={255} y={125} />
-      <Dot x={470} y={150} />
-      <Ground x={70} y={240} />
-      <Ground x={255} y={240} />
-      <T x={500} y={146} anchor="end">V_out</T>
+      <W d="M345 100 V45" />
+      <circle cx={345} cy={45} r={3} fill="none" stroke="currentColor" strokeWidth={1.4} />
+      <T x={356} y={49} anchor="start" soft={false}>+Vcc</T>
+      <W d="M345 220 V270" />
+      <circle cx={345} cy={270} r={3} fill="none" stroke="currentColor" strokeWidth={1.4} />
+      <T x={356} y={274} anchor="start" soft={false}>−Vee</T>
+
+      <Dot x={300} y={100} />
+      <Dot x={390} y={160} />
+      <Ground x={84} y={280} />
+      <Ground x={300} y={280} />
+      <T x={530} y={156} anchor="end">V_out</T>
+      <T x={304} y={82} anchor="start" soft>inverting input (−)</T>
+      <T x={304} y={242} anchor="start" soft>non-inverting input (+) · ground</T>
 
       <InMode mode="current">
-        <Probe x={150} y={105} id="I_in" tone="current" />
-        <Probe x={410} y={80} id="I_in" tone="current" />
-        <Note x={200} y={200} tone="current">
+        <Probe x={150} y={80} id="I_in" tone="current" />
+        <Probe x={420} y={35} id="I_in" tone="current" />
+        <Note x={180} y={245} tone="current">
           the same current flows in R_in and R_f
         </Note>
       </InMode>
 
       <InMode mode="voltage">
-        <Probe x={120} y={165} id="V_in" />
-        <Probe x={430} y={190} id="V_out" />
-        <Note x={200} y={200}>
+        <Probe x={120} y={140} id="V_in" />
+        <Probe x={450} y={190} id="V_out" />
+        <Note x={180} y={245}>
           the inverting input sits at a virtual ground
         </Note>
       </InMode>
@@ -1501,49 +1516,57 @@ function InvertingDiagram({ selectedId, onSelect }: DiagramProps) {
 function NonInvertingDiagram({ selectedId, onSelect }: DiagramProps) {
   return (
     <Frame label="Non-inverting amplifier schematic">
-      {/* inverting node and feedback */}
-      <W d="M240 125 H320" />
-      <W d="M410 150 H480 V55 H240 V125" />
-      <W d="M240 125 V152" />
-      <W d="M240 198 V215" />
-      {/* non-inverting input, routed below the divider */}
-      <W d="M320 175 H290 V265 H118" />
-      <W d="M94 265 H82 V250" />
-      <W d="M480 150 H510" />
+      <W d="M126 220 H320" />
+      <W d="M114 220 V280 H260" />
+      <W d="M320 100 H260 V137" />
+      <W d="M260 183 V280" />
+      <W d="M320 100 V55 H397" />
+      <W d="M443 55 H500 V160 H410" />
+      <W d="M410 160 H530" />
 
       <Part id="source" label="the input source" selectedId={selectedId} onSelect={onSelect}>
         <g>
-          <Battery x={100} y={265} label="V_in" vertical={false} />
+          <Battery x={120} y={220} label="V_in" vertical={false} />
         </g>
       </Part>
       <Part id="rf" label="R_f" selectedId={selectedId} onSelect={onSelect}>
-        <Resistor x={360} y={55} label="R_f" />
+        <Resistor x={420} y={55} label="R_f" />
       </Part>
       <Part id="r1" label="R1" selectedId={selectedId} onSelect={onSelect}>
-        <Resistor x={240} y={175} label="R₁" vertical />
+        <Resistor x={260} y={160} label="R₁" vertical />
       </Part>
       <Part id="opamp" label="the op-amp" selectedId={selectedId} onSelect={onSelect}>
-        <OpAmp x={320} y={150} />
-        <T x={412} y={122} anchor="start">U₁</T>
+        <OpAmp x={320} y={160} />
+        <T x={420} y={132} anchor="start">U₁</T>
       </Part>
 
-      <Dot x={240} y={125} />
-      <Dot x={480} y={150} />
-      <Ground x={240} y={215} />
-      <Ground x={82} y={250} />
-      <T x={510} y={146} anchor="end">V_out</T>
+      <W d="M365 100 V45" />
+      <circle cx={365} cy={45} r={3} fill="none" stroke="currentColor" strokeWidth={1.4} />
+      <T x={376} y={49} anchor="start" soft={false}>+Vcc</T>
+      <W d="M365 220 V270" />
+      <circle cx={365} cy={270} r={3} fill="none" stroke="currentColor" strokeWidth={1.4} />
+      <T x={376} y={274} anchor="start" soft={false}>−Vee</T>
+
+      <Dot x={320} y={100} />
+      <Dot x={410} y={160} />
+      <Ground x={114} y={280} />
+      <Ground x={260} y={280} />
+      <T x={530} y={156} anchor="end">V_out</T>
+      <T x={326} y={82} anchor="start" soft>inverting input (−) · feedback node</T>
+      <T x={326} y={242} anchor="start" soft>non-inverting input (+) · V_in</T>
+      <T x={266} y={294} anchor="start" soft>ground</T>
 
       <InMode mode="current">
-        <Probe x={410} y={80} id="I_fb" tone="current" />
-        <Note x={200} y={215} tone="current">
+        <Probe x={420} y={35} id="I_fb" tone="current" />
+        <Note x={180} y={245} tone="current">
           almost no current enters the op-amp input
         </Note>
       </InMode>
 
       <InMode mode="voltage">
-        <Probe x={150} y={240} id="V_in" />
-        <Probe x={430} y={190} id="V_out" />
-        <Note x={200} y={215}>
+        <Probe x={180} y={240} id="V_in" />
+        <Probe x={450} y={190} id="V_out" />
+        <Note x={180} y={245}>
           the feedback forces V⁻ to equal V_in
         </Note>
       </InMode>

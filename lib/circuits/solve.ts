@@ -819,10 +819,13 @@ const inverting: Solver = (v) => {
   const clipped = Math.abs(ideal) > rail;
   const vOut = clipped ? Math.sign(ideal) * rail : ideal;
   const inputCurrent = vin / rin;
+  const feedbackCurrent = -vOut / rf;
 
   const overflow = requireFinite([
     ["The gain", gain],
     ["The output voltage", vOut],
+    ["The input current", inputCurrent],
+    ["The feedback current", feedbackCurrent],
   ]);
   if (overflow) return { ok: false, error: overflow };
 
@@ -833,6 +836,7 @@ const inverting: Solver = (v) => {
       makeValue("A_v", "Closed-loop gain", gain, "V/V"),
       makeValue("V_out,ideal", "Unclipped output", ideal, "V"),
       makeValue("I_in", "Current through R_in", inputCurrent, "A"),
+      makeValue("I_f", "Feedback current through R_f", feedbackCurrent, "A"),
     ],
     steps: [
       {
@@ -847,9 +851,15 @@ const inverting: Solver = (v) => {
         substitution: `V_out = ${formatNumber(gain, 4)} × ${fV(vin)}`,
         result: `V_out = ${fV(ideal)}`,
       },
+      {
+        label: "Resistor currents",
+        formula: "I_in = V_in / R_in;  I_f = −V_out / R_f",
+        substitution: `I_in = ${fV(vin)} ÷ ${fR(rin)};  I_f = −${fV(vOut)} ÷ ${fR(rf)}`,
+        result: `I_in = ${fA(inputCurrent)};  I_f = ${fA(feedbackCurrent)}`,
+      },
     ],
     note: clipped
-      ? `The ideal output (${fV(ideal)}) exceeds the ${fV(rail)} rail, so the amplifier saturates and the output clips at ±${fV(rail)}. The gain is still correct; the signal is simply too large for the supply.`
+      ? `The ideal output (${fV(ideal)}) exceeds the ${fV(rail)} rail, so the amplifier saturates and the actual output clips at ±${fV(rail)}. The resistor ratio still defines the ideal gain, but it no longer describes the clipped output.`
       : "The inverting input sits at a virtual ground, so the gain is set only by the two resistors. This holds while the output stays inside the supply rails and the op-amp has not run out of slew rate.",
   };
 };

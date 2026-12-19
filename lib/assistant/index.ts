@@ -42,7 +42,7 @@ export {
 /** The greeting the chat opens with. States what the module is and is not. */
 export const WELCOME = {
   headline: "Ask about your lab work",
-  body: "I answer from LabReady AI's own content — the calculator engine, the ten experiments, the thirteen circuits, the 83 viva questions and the 24 troubleshooting flows. No language model is connected, so I will tell you when something is not in the knowledge base rather than guess.",
+  body: "I answer from LabReady AI's curated content and calculator engine. If something is not covered, I will say so rather than guess.",
 } as const;
 
 /** The provider the chat runs, resolved once so the UI cannot drift from it. */

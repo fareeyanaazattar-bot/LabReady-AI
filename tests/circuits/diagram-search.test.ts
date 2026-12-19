@@ -4,8 +4,10 @@ import {
   MAX_REFERENCES,
   characteristicQuery,
   commonsSearchUrl,
+  diagramQueryAliases,
   diagramQueries,
   diagramQuery,
+  mergeDiagramReferences,
   parseCommonsPayload,
   scoreReference,
 } from "../../lib/circuits/diagram-search";
@@ -20,8 +22,8 @@ import {
  * it.
  *
  * The query shaping is tested too, because it was chosen by measurement: a
- * characteristics experiment needs "characteristic", a configuration experiment
- * needs "circuit", and a compound title needs its head noun.
+ * every circuit-reference search needs a schematic query, and a compound title
+ * needs its head noun.
  */
 
 function page(overrides: {
@@ -53,11 +55,11 @@ function page(overrides: {
 }
 
 describe("diagram query shaping", () => {
-  it("asks for a characteristic when the experiment is about one", () => {
+  it("asks for a circuit even when the experiment title contains characteristics", () => {
     expect(diagramQuery("PN Junction Diode Characteristics")).toBe(
-      "PN Junction Diode characteristic",
+      "PN Junction Diode circuit",
     );
-    expect(diagramQuery("Zener Diode Characteristics")).toBe("Zener Diode characteristic");
+    expect(diagramQuery("Zener Diode Characteristics")).toBe("Zener Diode circuit");
   });
 
   it("asks for a circuit when the experiment is a configuration", () => {
@@ -83,18 +85,33 @@ describe("diagram query shaping", () => {
   });
 
   it("escalates through the clauses of a compound title", () => {
-    // "Zener Diode Characteristics and Voltage Regulation" puts the device first
-    // and a topic second, so the head clause alone finds nothing.
     const queries = diagramQueries("Zener Diode Characteristics and Voltage Regulation");
-    expect(queries[0]).toBe("Voltage Regulation characteristic");
-    expect(queries[1]).toBe("Zener Diode characteristic");
-    expect(queries.length).toBeLessThanOrEqual(3);
+    expect(queries[0]).toBe("Voltage Regulation circuit");
+    expect(queries[1]).toBe("Zener Diode circuit");
+    expect(queries.length).toBe(8);
   });
 
   it("does not repeat a query when the clauses agree", () => {
     const queries = diagramQueries("RC Transient Response");
     expect(new Set(queries).size).toBe(queries.length);
     expect(queries.length).toBeLessThanOrEqual(3);
+  });
+
+  it("expands Zener voltage regulation into reusable technical aliases", () => {
+    expect(diagramQueryAliases("Zener Diode Characteristics and Voltage Regulation")).toEqual([
+      "Zener diode voltage regulator circuit diagram",
+      "Zener diode regulated DC power supply schematic",
+      "Zener diode shunt voltage regulator circuit",
+      "Zener diode reverse bias voltage regulation circuit",
+      "Zener diode series resistor load circuit",
+      "Zener diode voltage stabilizer circuit schematic",
+    ]);
+  });
+
+  it("provides aliases for other supported experiment names", () => {
+    expect(diagramQueryAliases("Op-Amp Inverting Amplifier")).toContain("op-amp inverting configuration circuit");
+    expect(diagramQueryAliases("Half-Wave Rectifier")).toContain("single diode half-wave rectifier circuit");
+    expect(diagramQueryAliases("PN Junction Diode Characteristics")).toContain("PN diode forward and reverse bias test circuit");
   });
 
 
@@ -129,6 +146,24 @@ describe("relevance scoring", () => {
     ).toBe(0);
   });
 
+  it("rejects apparatus photographs even when the title hides that fact", () => {
+    expect(
+      scoreReference(
+        { title: "The image is a PN junction diode.jpg", description: "PN junction diode characteristics apparatus" },
+        "PN Junction Diode characteristic",
+      ),
+    ).toBe(0);
+  });
+
+  it("rejects a breakdown topology from an ordinary PN characteristic search", () => {
+    expect(
+      scoreReference(
+        { title: "PN Junction Breakdown Characteristics.svg", description: "Zener diode breakdown curve" },
+        "PN Junction Diode characteristic",
+      ),
+    ).toBe(0);
+  });
+
   it("will not let a description alone qualify a file", () => {
     // The defect this rule exists for: a valley-fill circuit whose description
     // mentioned "half-wave rectifier" outranked the rectifier itself.
@@ -158,6 +193,37 @@ describe("relevance scoring", () => {
     expect(
       scoreReference({ title: "Транслинейный контур в мосте.png", description: "" }, "PN Junction Diode circuit"),
     ).toBe(0);
+  });
+
+  it("rejects characteristic curves, graphs and waveforms from circuit results", () => {
+    for (const title of [
+      "PN junction diode characteristic curve.svg",
+      "Half-wave rectifier graph.png",
+      "Astable multivibrator waveform.svg",
+    ]) {
+      expect(scoreReference({ title, description: "" }, "PN Junction Diode circuit")).toBe(0);
+    }
+  });
+
+  it("requires the requested topology anchor for Zener searches", () => {
+    expect(
+      scoreReference(
+        { title: "Diode voltage regulator circuit.svg", description: "series diode and load" },
+        "Zener diode shunt voltage regulator circuit",
+      ),
+    ).toBe(0);
+  });
+
+  it("ranks regulator terminology above a generic Zener circuit", () => {
+    const regulator = scoreReference(
+      { title: "Simple zener regulator.svg", description: "Voltage regulator using a Zener diode" },
+      "Zener diode regulated DC power supply schematic",
+    );
+    const generic = scoreReference(
+      { title: "Equivalent circuit for Zener diode.png", description: "Equivalent circuit for a Zener diode" },
+      "Zener diode regulated DC power supply schematic",
+    );
+    expect(regulator).toBeGreaterThan(generic);
   });
 });
 
@@ -260,5 +326,27 @@ describe("parsing the provider's response", () => {
     const results = parseCommonsPayload(payload, "Half Wave Rectifier circuit");
     expect(results[0].author).toBe("Not stated at source");
     expect(results[0].license).toBe("See source page");
+  });
+
+  it("merges progressive batches and removes duplicate source images", () => {
+    const first = {
+      id: "first",
+      title: "Zener regulator.svg",
+      description: "",
+      imageUrl: "https://upload.wikimedia.org/zener.svg",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Zener_regulator.svg",
+      sourceLabel: "Wikimedia Commons" as const,
+      license: "CC BY-SA",
+      author: "Author",
+      width: 640,
+      height: 400,
+      score: 8,
+    };
+    const duplicate = { ...first, id: "duplicate", score: 5 };
+    const other = { ...first, id: "other", title: "Shunt regulator.svg", sourceUrl: "https://commons.wikimedia.org/wiki/File:Shunt_regulator.svg", score: 6 };
+    const results = mergeDiagramReferences([[first], [duplicate, other]]);
+    expect(results).toHaveLength(2);
+    expect(results[0].id).toBe("first");
+    expect(results[1].id).toBe("other");
   });
 });

@@ -1231,7 +1231,7 @@ export const ELECTRONIC_CIRCUITS: readonly Circuit[] = [
     title: "Op-Amp Inverting Amplifier",
     category: "electronic",
     summary:
-      "Two resistors set a gain of −R_f/R_in, and the inverting input is held at a virtual ground.",
+      "Two resistors set a gain of −R_f/R_in. With negative feedback operating within the supply rails, the inverting input is approximately at virtual ground.",
     application:
       "Signal conditioning, summing and scaling, and the standard way to invert and amplify a sensor signal.",
     keywords: ["op amp", "opamp", "inverting", "virtual ground", "gain", "feedback", "741"],
@@ -1242,8 +1242,8 @@ export const ELECTRONIC_CIRCUITS: readonly Circuit[] = [
     ],
     diagram: {
       caption:
-        "Input through R_in to the inverting (−) input, R_f from output back to that input, and the non-inverting (+) input grounded.",
-      note: "The minus sign marks the inverting input. Feeding back to it is what makes the amplifier stable and sets the gain.",
+        "V_in passes through R₁ to the inverting (−) input; R_f returns from V_out to that same summing node. The non-inverting (+) input is grounded, and U₁ is powered by +Vcc and −Vee.",
+      note: "The output is taken from U₁'s output terminal. With negative feedback operating and the output unsaturated, the inverting node is approximately a virtual ground; it is not physically shorted to ground.",
       showsCurrent: false,
     },
     topology: {
@@ -1271,7 +1271,8 @@ export const ELECTRONIC_CIRCUITS: readonly Circuit[] = [
         { id: "vout", label: "V_out", positiveNode: "output", negativeNode: "ground" },
         { id: "virtual-ground", label: "V−", positiveNode: "inverting", negativeNode: "ground" },
       ],
-      validationNote: "The ideal op-amp holds the inverting input at virtual ground and draws no input current.",
+      validationNote:
+        "With negative feedback operating and the output not saturated, the ideal op-amp holds the inverting input approximately at virtual ground and draws no input current.",
     },
     components: [
       {
@@ -1295,7 +1296,8 @@ export const ELECTRONIC_CIRCUITS: readonly Circuit[] = [
         symbol: "R_f",
         name: "Feedback resistor",
         role: "Returns a fraction of the output to the inverting input.",
-        characteristic: "Larger R_f means more gain and a lower bandwidth.",
+        characteristic:
+          "Larger R_f increases the signal gain and, with R_in fixed, increases noise gain and reduces the approximate closed-loop bandwidth.",
         here: "Carries the same current as R_in because no current enters the op-amp input.",
       },
       {
@@ -1305,19 +1307,19 @@ export const ELECTRONIC_CIRCUITS: readonly Circuit[] = [
         role: "Drives its output so that the two inputs are at the same voltage.",
         characteristic:
           "Ideal here: infinite open-loop gain and infinite input impedance, powered from a dual supply.",
-        here: "Its feedback action is what holds the inverting input at virtual ground.",
+        here: "When negative feedback is operating and the output is not saturated, its feedback action holds the inverting input approximately at virtual ground.",
       },
     ],
     working: [
       {
         title: "Negative feedback balances the inputs",
         detail:
-          "The op-amp adjusts its output until the inverting input matches the non-inverting input, which is at 0 V because it is grounded.",
+          "While negative feedback is operating and the output is not saturated, the op-amp adjusts its output until the inverting input approximately matches the non-inverting input, which is at 0 V because it is grounded.",
       },
       {
         title: "The inverting input is a virtual ground",
         detail:
-          "It sits at almost 0 V but is not connected to ground: no current flows into the op-amp input, so the current in R_in must all flow on through R_f.",
+          "When negative feedback is operating and the output is not saturated, it sits at approximately 0 V but is not connected to ground. No current flows into the op-amp input, so the current in R_in flows through R_f.",
       },
       {
         title: "The gain follows from Ohm's law",
@@ -1327,12 +1329,12 @@ export const ELECTRONIC_CIRCUITS: readonly Circuit[] = [
       {
         title: "The output can only go as far as the rails",
         detail:
-          "If the ideal output would exceed the supply, the op-amp saturates and the output clips. The gain is still correct; the signal is simply too big.",
+          "If the ideal output would exceed the supply, the op-amp saturates and the actual output clips at a rail. The resistor ratio still defines the ideal closed-loop gain, but that gain no longer describes the clipped output.",
       },
       {
         title: "Bandwidth trades against gain",
         detail:
-          "The closed-loop bandwidth is the gain-bandwidth product divided by the gain, so more gain means less bandwidth.",
+          "For a voltage-feedback op-amp, the approximate closed-loop bandwidth is GBW divided by the noise gain, not the signal gain. For this topology, noise gain = 1 + R_f/R_in, so increasing R_f/R_in reduces bandwidth when the op-amp's GBW is fixed.",
       },
     ],
     formulas: [
@@ -1353,8 +1355,22 @@ export const ELECTRONIC_CIRCUITS: readonly Circuit[] = [
       },
       {
         expression: "I_in = V_in / R_in = − V_out / R_f",
-        caption: "The same current flows through both resistors — the basis of the virtual ground.",
+        caption:
+          "In the linear, unsaturated condition, the same current flows through both resistors — the basis of the virtual-ground approximation.",
         variables: [{ symbol: "I_in", meaning: "Current through R_in", unit: "A" }],
+        assumptions: "Negative feedback is operating and the ideal output is within the supply rails.",
+      },
+      {
+        expression: "A_noise = 1 + R_f / R_in;  f_CL ≈ GBW / A_noise",
+        caption:
+          "Approximate closed-loop bandwidth for a voltage-feedback op-amp. GBW must come from the selected op-amp datasheet; it is not assumed by this model.",
+        variables: [
+          { symbol: "A_noise", meaning: "Noise gain", unit: "V/V" },
+          { symbol: "GBW", meaning: "Gain-bandwidth product", unit: "Hz" },
+          { symbol: "f_CL", meaning: "Closed-loop bandwidth", unit: "Hz" },
+        ],
+        assumptions:
+          "This is a first-order approximation for a voltage-feedback op-amp in its linear, unsaturated region.",
       },
     ],
     assumptions: [
@@ -1442,7 +1458,7 @@ export const ELECTRONIC_CIRCUITS: readonly Circuit[] = [
           partId: "opamp",
           state: "Holding a virtual ground",
           detail:
-            "Drives its output until the inverting input sits at the same voltage as the grounded non-inverting input.",
+            "When negative feedback is operating and the output is not saturated, drives its output until the inverting input is approximately the same voltage as the grounded non-inverting input.",
         },
       ],
       waveform: {
@@ -1487,8 +1503,8 @@ export const ELECTRONIC_CIRCUITS: readonly Circuit[] = [
     ],
     diagram: {
       caption:
-        "Input at the non-inverting (+) input; R_f from output to the inverting (−) input, with R₁ from that input to ground.",
-      note: "The feedback divider is what sets the gain here — the input itself is not attenuated.",
+        "V_in drives the non-inverting (+) input. R_f connects V_out to the inverting (−) input, and R₁ connects that feedback node to ground; U₁ is powered by +Vcc and −Vee.",
+      note: "The output is taken from U₁'s output terminal. Negative feedback makes the inverting input follow V_in while the R_f–R₁ divider sets the gain.",
       showsCurrent: false,
     },
     topology: {

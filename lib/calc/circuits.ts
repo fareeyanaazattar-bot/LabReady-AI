@@ -190,6 +190,18 @@ export function voltageDivider(input: VoltageDividerInput): CalcOutcome {
       substitution: `P = ${fV(supplyVoltage)} × ${fI(current)}`,
       result: `P = ${fP(totalPower)}`,
     },
+    {
+      label: "Resistor powers",
+      formula: "P_R1 = I² × R₁;  P_R2 = I² × R₂",
+      substitution: `P_R1 = (${fI(current)})² × ${fR(r1)};  P_R2 = (${fI(current)})² × ${fR(r2)}`,
+      result: `P_R1 = ${fP(powerR1)};  P_R2 = ${fP(powerR2)}`,
+    },
+    {
+      label: "Power conservation",
+      formula: "P_R1 + P_R2 = P_total",
+      substitution: `${fP(powerR1)} + ${fP(powerR2)} = ${fP(totalPower)}`,
+      result: `P_R1 + P_R2 = ${fP(powerR1 + powerR2)}`,
+    },
   ];
 
   return {
@@ -205,7 +217,7 @@ export function voltageDivider(input: VoltageDividerInput): CalcOutcome {
     steps,
     notes: [
       `R₂ taps off ${formatNumber(ratio, 4)} % of the supply, so V_out follows R₂ while R₁ and R₂ stay fixed.`,
-      "A real divider droops once a load draws current from V_out — these values assume no load.",
+      "This is the unloaded divider model. If a load R_L is connected, it must be included in the circuit as R₂ ∥ R_L; the present control set does not model a load.",
     ],
   };
 }

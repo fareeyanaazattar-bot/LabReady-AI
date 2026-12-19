@@ -5,6 +5,7 @@ import { useId, useMemo, useState } from "react";
 import { ArrowRight, FlaskConical, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 
 import { AddExperiment } from "@/components/experiments/add-experiment";
+import { ExperimentProgressDashboard } from "@/components/experiments/experiment-interactions";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import {
@@ -309,6 +310,11 @@ export function ExperimentBrowser({
           {student.error}
         </p>
       )}
+
+      <ExperimentProgressDashboard
+        experiments={experiments}
+        studentRecords={student.records}
+      />
 
       {results.length > 0 ? (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

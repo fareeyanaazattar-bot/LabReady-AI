@@ -9,7 +9,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ExternalLink, ImageOff, Loader2, RefreshCw, Search } from "lucide-react";
+import { ChevronDown, ExternalLink, ImageOff, Loader2, RefreshCw, Search } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import type { DiagramReference } from "@/lib/circuits/diagram-search";
@@ -42,13 +42,25 @@ type Payload = {
   retryable?: boolean;
 };
 
-function ReferenceCard({ reference }: { reference: DiagramReference }) {
+function ReferenceCard({
+  reference,
+  featured = false,
+}: {
+  reference: DiagramReference;
+  featured?: boolean;
+}) {
   const [imageFailed, setImageFailed] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
 
   return (
-    <article className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-panel">
-      <div className="relative flex min-h-28 items-center justify-center border-b border-line bg-surface-2 p-2">
+    <article className={cn(
+      "flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-panel",
+      featured && "border-accent/35 shadow-card",
+    )}>
+      <div className={cn(
+        "relative flex min-h-28 items-center justify-center border-b border-line bg-surface-2 p-2",
+        featured && "min-h-40 sm:min-h-52",
+      )}>
         {/* Behind the image, so a preview that is still loading — or that the
             source refuses to serve — shows a sentence rather than a blank hole. */}
         {!imageLoaded && (
@@ -80,6 +92,7 @@ function ReferenceCard({ reference }: { reference: DiagramReference }) {
             onError={() => setImageFailed(true)}
             className={cn(
               "relative max-h-52 w-full object-contain transition-opacity",
+              featured && "max-h-56",
               imageLoaded ? "opacity-100" : "opacity-0",
             )}
           />
@@ -87,7 +100,7 @@ function ReferenceCard({ reference }: { reference: DiagramReference }) {
       </div>
 
       <div className="flex flex-1 flex-col gap-1.5 p-3">
-        <p className="text-xs font-semibold leading-5 text-ink" title={reference.title}>
+        <p className={cn("text-xs font-semibold leading-5 text-ink", featured && "text-sm")} title={reference.title}>
           {reference.title}
         </p>
         {reference.description && (
@@ -119,13 +132,20 @@ function ReferenceCard({ reference }: { reference: DiagramReference }) {
 export function CircuitDiagramSearch({
   defaultQuery,
   experimentTitle,
+  autoSearch = true,
+  relatedTerms = [],
 }: {
   /** The experiment and configuration the search starts from. */
   defaultQuery: string;
   experimentTitle: string;
+  /** The Circuit Explainer keeps its existing automatic search; guides opt in to Show Circuit. */
+  autoSearch?: boolean;
+  /** Component or configuration terms that help students refine the reference search. */
+  relatedTerms?: readonly string[];
 }) {
   const [query, setQuery] = useState(defaultQuery);
   const [state, setState] = useState<SearchState>({ status: "idle" });
+  const [hasRequested, setHasRequested] = useState(autoSearch);
   const started = useRef(false);
 
   const run = useCallback(async (term: string) => {
@@ -135,6 +155,7 @@ export function CircuitDiagramSearch({
       return;
     }
 
+    setHasRequested(true);
     setState({ status: "loading" });
     try {
       const response = await fetch(
@@ -173,21 +194,22 @@ export function CircuitDiagramSearch({
   // One real search when the panel opens, so the student is not shown an empty
   // box and told to try something. Repeats are served from the route's cache.
   useEffect(() => {
-    if (started.current) return;
+    if (!autoSearch || started.current) return;
     started.current = true;
     void run(defaultQuery);
-  }, [defaultQuery, run]);
+  }, [autoSearch, defaultQuery, run]);
 
   const suggestions = [
     `${experimentTitle} circuit`,
     `${experimentTitle} schematic`,
     `${experimentTitle} characteristics`,
-  ];
+    ...relatedTerms.map((term) => `${experimentTitle} ${term}`),
+  ].filter((suggestion, index, all) => all.indexOf(suggestion) === index);
 
   return (
     <section
       aria-labelledby="diagram-reference-heading"
-      className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-panel p-3 sm:p-4"
+      className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-panel p-2.5 sm:p-3"
     >
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
@@ -196,10 +218,9 @@ export function CircuitDiagramSearch({
             Circuit diagrams from external sources
           </h4>
         </div>
-        <p className="text-[11px] leading-5 text-ink-soft">
-          Real diagrams searched from Wikimedia Commons and shown exactly as the source holds
-          them — not redrawn, relabelled or modified. Each card names its licence and links to the
-          original page, so you can check the connection and cite it.
+        <p className="text-[10px] leading-4 text-ink-soft">
+          Unverified external references from Wikimedia Commons. Images are unchanged and retain
+          their licence, author and source link; they are not a substitute for a verified schematic.
         </p>
       </div>
 
@@ -208,13 +229,13 @@ export function CircuitDiagramSearch({
           event.preventDefault();
           void run(query);
         }}
-        className="flex flex-col gap-2 sm:flex-row sm:items-center"
+        className="flex flex-col gap-1.5 sm:flex-row sm:items-center"
       >
         <div className="relative min-w-0 flex-1">
           <label htmlFor="diagram-reference-query" className="sr-only">
             Search external sources for a circuit diagram
           </label>
-          <div className="flex items-center gap-2 rounded-lg border border-field-line bg-panel px-2.5 transition-[border-color,box-shadow] focus-within:border-accent focus-within:ring-[3px] focus-within:ring-accent/20">
+            <div className="flex items-center gap-2 rounded-lg border border-field-line bg-panel px-2 transition-[border-color,box-shadow] focus-within:border-accent focus-within:ring-[3px] focus-within:ring-accent/20">
             <Search aria-hidden="true" className="size-3.5 shrink-0 text-ink-muted" />
             <input
               id="diagram-reference-query"
@@ -222,7 +243,7 @@ export function CircuitDiagramSearch({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Half wave rectifier circuit"
-              className="min-w-0 flex-1 bg-transparent py-2 text-xs text-ink outline-none placeholder:text-ink-muted"
+              className="min-w-0 flex-1 bg-transparent py-1.5 text-xs text-ink outline-none placeholder:text-ink-muted"
             />
           </div>
         </div>
@@ -230,7 +251,7 @@ export function CircuitDiagramSearch({
           type="submit"
           disabled={state.status === "loading"}
           className={cn(
-            "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors",
+            "inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors",
             state.status === "loading"
               ? "cursor-wait bg-surface-2 text-ink-muted"
               : "bg-accent-solid text-white hover:bg-accent-strong",
@@ -241,25 +262,31 @@ export function CircuitDiagramSearch({
           ) : (
             <Search aria-hidden="true" className="size-3.5" />
           )}
-          {state.status === "loading" ? "Searching…" : "Search sources"}
+          {state.status === "loading" ? "Searching…" : hasRequested ? "Search sources" : "Show Circuit"}
         </button>
       </form>
 
-      <div className="flex flex-wrap gap-1.5">
-        {suggestions.map((suggestion) => (
-          <button
-            key={suggestion}
-            type="button"
-            onClick={() => {
-              setQuery(suggestion);
-              void run(suggestion);
-            }}
-            className="rounded-full border border-line bg-surface-2 px-2.5 py-1 text-[10px] font-medium text-ink-soft transition-colors hover:border-accent/40 hover:text-ink"
-          >
-            {suggestion}
-          </button>
-        ))}
-      </div>
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-center gap-1 text-[10px] font-medium text-ink-muted [&::-webkit-details-marker]:hidden">
+          <ChevronDown aria-hidden="true" className="size-3 transition-transform group-open:rotate-180" />
+          Search alternatives
+        </summary>
+        <div className="mt-1.5 flex flex-wrap gap-1">
+          {suggestions.map((suggestion) => (
+            <button
+              key={suggestion}
+              type="button"
+              onClick={() => {
+                setQuery(suggestion);
+                void run(suggestion);
+              }}
+              className="rounded-full border border-line bg-surface-2 px-2 py-0.5 text-[10px] font-medium text-ink-soft transition-colors hover:border-accent/40 hover:text-ink"
+            >
+              {suggestion}
+            </button>
+          ))}
+        </div>
+      </details>
 
       <div aria-live="polite" aria-busy={state.status === "loading"} className="flex flex-col gap-2">
         {state.status === "loading" && (
@@ -298,12 +325,13 @@ export function CircuitDiagramSearch({
         {state.status === "done" && state.results.length === 0 && (
           <div className="rounded-lg border border-dashed border-line-strong bg-surface-2 px-3 py-2.5">
             <p className="text-[11px] font-medium text-ink">
-              No external diagram matched “{state.query}”.
+              Wikimedia Commons returned no suitable circuit diagram for “{state.query}”.
             </p>
             <p className="mt-1 text-[11px] leading-5 text-ink-soft">
-              Nothing is substituted for it: this app will not draw a circuit and present it as a
-              reference. Try the experiment name on its own, or open the source library and search
-              there.
+              This is a limitation of the current reference provider, not a claim that no diagram
+              exists anywhere. Nothing is substituted for it: this app will not draw a circuit and
+              present it as a reference. Try a technical synonym or open the source library and
+              search there.
             </p>
           </div>
         )}
@@ -319,11 +347,25 @@ export function CircuitDiagramSearch({
                 <Badge tone="neutral">Cached result</Badge>
               )}
             </div>
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              {state.results.map((reference) => (
-                <ReferenceCard key={reference.id} reference={reference} />
-              ))}
+            <div>
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+                Best matching external reference (unverified)
+              </p>
+              <ReferenceCard reference={state.results[0]} featured />
             </div>
+            {state.results.length > 1 && (
+              <details className="group rounded-xl border border-line bg-surface-2">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 text-xs font-semibold text-ink [&::-webkit-details-marker]:hidden">
+                  <span>Similar Circuit Diagrams ({state.results.length - 1})</span>
+                  <ChevronDown aria-hidden="true" className="size-3.5 text-ink-muted transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="grid gap-2.5 border-t border-line p-2.5 sm:grid-cols-2">
+                  {state.results.slice(1).map((reference) => (
+                    <ReferenceCard key={reference.id} reference={reference} />
+                  ))}
+                </div>
+              </details>
+            )}
             <p className="text-[10px] leading-4 text-ink-muted">
               Images remain the property of their authors and are shown here under the licence
               stated on each card. Follow the source link to verify the original.

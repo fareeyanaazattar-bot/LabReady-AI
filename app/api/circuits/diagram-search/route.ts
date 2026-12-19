@@ -5,8 +5,9 @@ import {
   DIAGRAM_PROVIDER,
   DIAGRAM_PROVIDER_LABEL,
   commonsSearchUrl,
+  diagramQueryAliases,
   diagramQueries,
-  diagramQuery,
+  mergeDiagramReferences,
   parseCommonsPayload,
   type DiagramReference,
 } from "@/lib/circuits/diagram-search";
@@ -36,6 +37,7 @@ const CACHE_LIMIT = 60;
 const REQUEST_TIMEOUT_MS = 12_000;
 const MIN_QUERY = 3;
 const MAX_QUERY = 120;
+const MIN_USEFUL_RESULTS = 3;
 
 type CacheEntry = { at: number; results: DiagramReference[]; query: string };
 
@@ -85,8 +87,10 @@ export async function GET(request: Request) {
     return fail(400, "That search is too long. Try just the experiment name.", false);
   }
 
-  const query = diagramQuery(raw);
-  const key = cacheKey(query);
+  const queries = diagramQueries(raw);
+  const query = queries[0] ?? raw;
+  const key = cacheKey(queries.join(" | "));
+  const aliasSearchStart = queries.length - diagramQueryAliases(raw).length;
 
   const cached = readCache(key);
   if (cached) {
@@ -171,20 +175,22 @@ export async function GET(request: Request) {
 
   // Try each shaped query in order until one finds something. At most three
   // real searches, and the response reports which one answered.
-  let results: DiagramReference[] = [];
+  const batches: DiagramReference[][] = [];
   let answeredQuery = query;
 
-  for (const candidate of diagramQueries(raw)) {
+  for (const [index, candidate] of queries.entries()) {
     const attempt = await searchCommons(candidate);
     if (!attempt.ok) return fail(attempt.status, attempt.message, attempt.retryable);
     if (attempt.results.length > 0) {
-      results = attempt.results;
-      answeredQuery = candidate;
-      break;
+      batches.push(attempt.results);
+      if (batches.length === 1) answeredQuery = candidate;
+      const hasTriedAnAlias = diagramQueryAliases(raw).length === 0 || index >= aliasSearchStart;
+      if (hasTriedAnAlias && mergeDiagramReferences(batches).length >= MIN_USEFUL_RESULTS) break;
     }
   }
 
 
+  const results = mergeDiagramReferences(batches);
   writeCache(key, results, answeredQuery);
 
   return NextResponse.json(

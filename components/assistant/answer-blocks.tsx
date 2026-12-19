@@ -53,6 +53,22 @@ function OneBlock({ block }: { block: AnswerBlock }) {
     case "paragraph":
       return <p className="text-[15px] leading-7 text-ink-soft">{block.text}</p>;
 
+    case "heading": {
+      const Heading = block.level === 2 ? "h3" : "h4";
+      return (
+        <Heading className="font-semibold tracking-tight text-ink">
+          {block.text}
+        </Heading>
+      );
+    }
+
+    case "code":
+      return (
+        <pre className="overflow-x-auto rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px] leading-6 text-ink">
+          <code data-language={block.language}>{block.text}</code>
+        </pre>
+      );
+
     case "list": {
       const List = block.ordered ? "ol" : "ul";
       return (

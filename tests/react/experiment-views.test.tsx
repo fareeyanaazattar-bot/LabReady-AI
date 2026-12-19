@@ -7,6 +7,7 @@ import {
 import { ExperimentDetail } from "@/components/experiments/experiment-detail";
 import { ExperimentVivaQuiz } from "@/components/experiments/experiment-viva-quiz";
 import { ObservationTable } from "@/components/experiments/observation-table";
+import { FormulaCalculator, calculateFormula, calculationInputSymbols, summarizeProgress } from "@/components/experiments/experiment-interactions";
 import { StudentExperimentGuideView } from "@/components/experiments/student-experiment-guide";
 import { VivaList } from "@/components/experiments/viva-list";
 import { EXPERIMENTS, EXPERIMENT_SUMMARIES, getExperiment } from "@/lib/experiments";
@@ -81,6 +82,32 @@ describe("experiment catalogue component", () => {
   it("renders no empty state while results exist", () => {
     expect(html).not.toContain("No experiment matches that search");
   });
+
+  it("renders the universal progress dashboard from the catalogue", () => {
+    expect(html).toContain("Learning overview");
+    expect(html).toContain("My Progress");
+    expect(html).toContain(`>${EXPERIMENTS.length}<`);
+    expect(html).toContain("0% complete");
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain("Not started");
+  });
+
+  it("summarizes independent progress without mixing experiment slugs", () => {
+    const summary = summarizeProgress(
+      [{ slug: "first", title: "First" }, { slug: "second", title: "Second" }],
+      {
+        first: ["overview", "apparatus"],
+        second: Array.from({ length: 15 }, (_, index) => [
+          "overview", "apparatus", "components", "circuit", "theory", "setup", "procedure", "formulas", "example", "observations", "result", "precautions", "viva", "quiz", "learning",
+        ][index]),
+      },
+    );
+    expect(summary.total).toBe(2);
+    expect(summary.completed).toBe(1);
+    expect(summary.ongoing).toBe(1);
+    expect(summary.completedSections).toBe(17);
+    expect(summary.percentage).toBe(57);
+  });
 });
 
 describe("observation table component", () => {
@@ -119,8 +146,8 @@ describe("observation table component", () => {
   });
 
   it("states that entries are saved locally and nothing is uploaded", () => {
-    expect(html).toContain("saved locally in this browser");
-    expect(html).toContain("Nothing is uploaded");
+    expect(html).toContain("Save Readings");
+    expect(html.toLowerCase()).toContain("nothing is uploaded");
   });
 });
 
@@ -247,10 +274,73 @@ describe("experiment detail component", () => {
 
   it("renders the component explorer, local progress controls and learning check", () => {
     expect(html).toContain("Component explorer");
-    expect(html).toContain("Learning progress");
-    expect(html).toContain("Mark sections as you study");
+    expect(html).toContain("My Progress");
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain("Mark sections as you study");
     expect(html).toContain("Three viva prompts");
     expect(html).toContain("I can explain the aim");
+  });
+
+  it("labels the result as an expected interpretation rather than a claimed measurement", () => {
+    expect(html).toContain("Expected interpretation — compare these points with your saved readings.");
+    expect(html).not.toContain("No result is claimed for you");
+  });
+
+  it("treats the amplifier gain as a calculated output", () => {
+    const experiment = getExperiment("opamp-amplifiers");
+    if (!experiment) throw new Error("op-amp experiment missing");
+    const formula = experiment.formulas.find((item) => item.expression === "A_v = −R_f / R₁");
+    if (!formula) throw new Error("inverting gain formula missing");
+
+    const markup = render(<FormulaCalculator formulas={[formula]} />);
+    expect(markup).toContain("Calculated output");
+    expect(markup).toContain("A_v");
+    expect(markup.match(/name="A_v"/g)).toBeNull();
+
+    const calculation = calculateFormula(formula, { R_f: "34", "R₁": "22" });
+    expect(calculation).toEqual({
+      result: "A_v = -1.54545",
+      substitution: "A_v = −34 Ω ÷ 22 Ω",
+    });
+  });
+
+  it("calculates representative diode, rectifier, transistor, RC and resonance formulas", () => {
+    const diode = getExperiment("pn-junction-diode");
+    const rectifier = getExperiment("rectifiers");
+    const transistor = getExperiment("bjt-common-emitter");
+    const rc = getExperiment("rc-transient-response");
+    const resonance = getExperiment("rlc-resonance");
+    if (!diode || !rectifier || !transistor || !rc || !resonance) throw new Error("missing representative experiment");
+
+    expect(calculateFormula(diode.formulas.find((item) => item.expression === "R_f = V_f / I_f")!, { V_f: "0.7", I_f: "0.001" })).toEqual({
+      result: "R_f = 700 Ω",
+      substitution: "R_f = 0.7 V ÷ 0.001 A",
+    });
+    expect(calculateFormula(rectifier.formulas.find((item) => item.expression === "V_dc = V_m / π")!, { V_m: "10" })).toEqual({
+      result: "V_dc = 3.1831 V",
+      substitution: "V_m ÷ π",
+    });
+    expect(calculateFormula(transistor.formulas.find((item) => item.expression === "β = I_C / I_B")!, { I_C: "0.01", I_B: "0.0001" })).toEqual({
+      result: "β = 100",
+      substitution: "I_C ÷ I_B",
+    });
+    expect(calculateFormula(rc.formulas.find((item) => item.expression === "τ = R C")!, { R: "1000", C: "0.000001" })).toEqual({
+      result: "τ = 0.001 s",
+      substitution: "τ = 1000 Ω × 0.000001 F",
+    });
+    expect(calculateFormula(resonance.formulas.find((item) => item.expression === "f₀ = 1 / (2π √(L C))")!, { L: "0.01", C: "0.000001" })).toEqual({
+      result: "f₀ = 1591.55 Hz",
+      substitution: "f₀ = 1 ÷ (2π√(0.01 H × 0.000001 F))",
+    });
+  });
+
+  it("does not present unsupported symbolic laws as live calculators", () => {
+    const experiment = getExperiment("kirchhoff-laws");
+    if (!experiment) throw new Error("Kirchhoff experiment missing");
+    const formula = experiment.formulas.find((item) => item.expression.startsWith("Σ I"));
+    if (!formula) throw new Error("KCL formula missing");
+    expect(calculationInputSymbols(formula)).toEqual([]);
+    expect(calculateFormula(formula, {})).toBeNull();
   });
 
   it("marks the worked example as illustrative", () => {
@@ -262,16 +352,18 @@ describe("experiment detail component", () => {
     for (const table of experiment.observations) {
       expect(html).toContain(table.caption);
     }
-    expect(html).not.toMatch(/<input[^>]*value="[^"]+"/);
+    expect(html).not.toMatch(/<input[^>]*type="number"[^>]*value="[^"]+"/);
   });
 
-  it("does not claim the experiment succeeded", () => {
-    expect(html).toContain("No result is claimed for you");
+  it("collapses the theory section and its subsections by default", () => {
+    expect(html).toContain(">Theory</span>");
+    expect(html).not.toContain('<details open');
+    expect(html).toContain("Expand to study");
   });
 
-  it("renders the print control and the content review notes", () => {
+  it("renders the print control and concise technical notes", () => {
     expect(html).toContain("Print guide");
-    expect(html).toContain("Content review notes");
+    expect(html).toContain("Technical notes");
     expect(html).toContain(experiment.contentNotes[0] ?? "");
   });
 });

@@ -104,6 +104,19 @@ describe("textToBlocks", () => {
     expect(blocks[0].kind).toBe("paragraph");
     expect(blocks[1].kind).toBe("list");
   });
+
+  it("keeps useful headings but removes horizontal separators", () => {
+    const blocks = textToBlocks("## Working principle\n\nThe diode conducts forward.\n\n---");
+    expect(blocks[0]).toEqual({ kind: "heading", level: 3, text: "Working principle" });
+    expect(blocks[1]).toEqual({ kind: "paragraph", text: "The diode conducts forward." });
+    expect(blocks).toHaveLength(2);
+  });
+
+  it("preserves fenced code as a readable code block", () => {
+    const blocks = textToBlocks("Use this check:\n\n```text\nV = I * R\n```");
+    expect(blocks[0].kind).toBe("paragraph");
+    expect(blocks[1]).toEqual({ kind: "code", language: "text", text: "V = I * R" });
+  });
 });
 
 /* -------------------------------------------------------------------------- */

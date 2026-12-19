@@ -293,6 +293,12 @@ describe("building a record from the form", () => {
     const second = newRecordId(NOW, 1);
     expect(first).not.toBe(second);
   });
+
+  it("gives separately created records unique ids even at the same timestamp", () => {
+    const first = buildRecord(validDraft({ title: "First experiment" }), { now: NOW });
+    const second = buildRecord(validDraft({ title: "Second experiment" }), { now: NOW });
+    expect(first.id).not.toBe(second.id);
+  });
 });
 
 describe("editing a saved record", () => {

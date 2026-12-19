@@ -5,13 +5,14 @@ import { Minus, Plus, RotateCcw, Save, Table2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import type { ObservationTable as ObservationTableModel } from "@/lib/experiments";
+import { readSavedObservation, writeSavedObservation } from "@/lib/experiments/readings";
 
 /**
  * An editable observation table.
  *
  * The table ships empty: nothing here is a measurement, and the component will
- * never invent one. Values are saved only to this browser's local storage; they
- * are not uploaded or synchronised across devices.
+ * never invent one. Values are saved to this browser's local storage only after
+ * the student clicks Save Readings; they are not uploaded or synchronised.
  */
 
 function cellKey(row: number, column: string): string {
@@ -32,6 +33,7 @@ export function ObservationTable({
   const [values, setValues] = useState<Record<string, string>>({});
   const [rowCount, setRowCount] = useState(table.rows);
   const [hydrated, setHydrated] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
   const persistenceKey = storageKey ? `labready:observations:${storageKey}` : null;
 
@@ -42,13 +44,10 @@ export function ObservationTable({
     }
     const timer = window.setTimeout(() => {
       try {
-        const saved = JSON.parse(localStorage.getItem(persistenceKey) ?? "null") as {
-          values?: Record<string, string>;
-          rowCount?: number;
-        } | null;
-        if (saved?.values && typeof saved.values === "object") setValues(saved.values);
-        if (typeof saved?.rowCount === "number" && saved.rowCount >= 1 && saved.rowCount <= 50) {
-          setRowCount(Math.floor(saved.rowCount));
+        const saved = readSavedObservation(localStorage, persistenceKey);
+        if (saved) {
+          setValues(saved.values);
+          setRowCount(saved.rowCount);
         }
       } catch {
         // The table remains usable when local storage is unavailable.
@@ -58,15 +57,6 @@ export function ObservationTable({
     return () => window.clearTimeout(timer);
   }, [persistenceKey]);
 
-  useEffect(() => {
-    if (!hydrated || !persistenceKey) return;
-    try {
-      localStorage.setItem(persistenceKey, JSON.stringify({ values, rowCount }));
-    } catch {
-      // Saving is best effort; readings remain in the current page.
-    }
-  }, [hydrated, persistenceKey, rowCount, values]);
-
   const filled = Object.values(values).filter((value) => value.trim().length > 0).length;
 
   function setCell(row: number, column: string, value: string) {
@@ -75,10 +65,29 @@ export function ObservationTable({
 
   function reset() {
     setValues({});
+    setSaveMessage(null);
   }
 
   function changeRows(delta: number) {
     setRowCount((current) => Math.min(50, Math.max(1, current + delta)));
+    setSaveMessage(null);
+  }
+
+  function saveReadings() {
+    if (!hydrated || !persistenceKey) return;
+    if (filled === 0) {
+      setSaveMessage("Enter at least one reading before saving.");
+      return;
+    }
+    try {
+      setSaveMessage(
+        writeSavedObservation(localStorage, persistenceKey, { values, rowCount })
+          ? "Readings saved successfully."
+          : "Readings could not be saved in this browser.",
+      );
+    } catch {
+      setSaveMessage("Readings could not be saved in this browser.");
+    }
   }
 
   const captionId = `observation-${index}-caption`;
@@ -185,11 +194,15 @@ export function ObservationTable({
         </ul>
       )}
 
-      <p className="flex items-center gap-1.5 text-[11px] leading-5 text-ink-muted">
-        <Save aria-hidden="true" className="size-3" />
-        Your entries and row count are saved locally in this browser. Nothing is uploaded
-        and no reading is filled in for you.
-      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="button" variant="primary" size="sm" onClick={saveReadings} disabled={!hydrated}>
+          <Save aria-hidden="true" className="size-3.5" />
+          Save Readings
+        </Button>
+        <p role="status" className="text-[11px] leading-5 text-ink-muted">
+          {saveMessage ?? "Readings stay in this browser; nothing is uploaded. Save only when you click Save Readings."}
+        </p>
+      </div>
     </div>
   );
 }

@@ -150,6 +150,22 @@ describe("divider solver", () => {
     expect(value(outcome, "V_out")).toBeCloseTo(engine.outputs[0].value, 12);
   });
 
+  it("conserves power using the actual slider values", () => {
+    const input = { supply: 9, r1: 2.2, r2: 3.3 };
+    const outcome = runSolver("divider", input);
+    const current = value(outcome, "I");
+    const totalPower = value(outcome, "P_total");
+    const powerR1 = value(outcome, "P_R1");
+    const powerR2 = value(outcome, "P_R2");
+
+    expect(value(outcome, "V_out")).toBeCloseTo(input.supply * (3300 / 5500), 12);
+    expect(current).toBeCloseTo(input.supply / 5500, 12);
+    expect(totalPower).toBeCloseTo(input.supply * current, 12);
+    expect(powerR1).toBeCloseTo(current * current * 2200, 12);
+    expect(powerR2).toBeCloseTo(current * current * 3300, 12);
+    expect(powerR1 + powerR2).toBeCloseTo(totalPower, 12);
+  });
+
   it("reports the tapped fraction as a percentage, not with an SI prefix", () => {
     // A lower leg under 1 % used to render as "467.8 m%" before the audit.
     const outcome = runSolver("divider", { supply: 10, r1: 10, r2: 0.047 });
@@ -384,6 +400,8 @@ describe("inverting amplifier solver", () => {
     const outcome = runSolver("inverting", v);
     expect(value(outcome, "A_v")).toBeCloseTo(-10, 12);
     expect(value(outcome, "V_out")).toBeCloseTo(-5, 12);
+    expect(value(outcome, "I_in")).toBeCloseTo(0.00005, 12);
+    expect(value(outcome, "I_f")).toBeCloseTo(0.00005, 12);
   });
 
   it("inverts the sign of the input", () => {
@@ -399,6 +417,12 @@ describe("inverting amplifier solver", () => {
     expect(value(outcome, "V_out,ideal")).toBeCloseTo(-20, 12);
     if (!outcome.ok) throw new Error("expected a success");
     expect(outcome.note).toContain("clips");
+    expect(value(outcome, "I_f")).toBeCloseTo(0.00012, 12);
+  });
+
+  it("rejects zero and invalid resistor values", () => {
+    expect(errorOf(runSolver("inverting", { ...v, rin: 0 }))).toContain("greater than zero");
+    expect(errorOf(runSolver("inverting", { ...v, rf: Number.NaN }))).toContain("greater than zero");
   });
 });
 

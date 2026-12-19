@@ -63,7 +63,7 @@ describe("the chat shell", () => {
 
   it("opens with a welcome that says what the module answers from", () => {
     expect(html).toContain("What would you like to learn today?");
-    expect(html).toContain("No language model is connected");
+    expect(html).toContain("curated content and calculator engine");
   });
 
   it("provides the conversation workspace controls", () => {

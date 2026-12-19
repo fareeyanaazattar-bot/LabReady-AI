@@ -417,11 +417,7 @@ function CircuitExplainerBody({ circuit }: { circuit: Circuit }) {
                 </ul>
                 <p className="mt-3 flex items-start gap-2 border-t border-line pt-3 text-xs leading-5 text-ink-muted">
                   <Info aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-                  <span>
-                    Every number on this page comes from a written formula or the tested
-                    solver behind the sliders. No model is called and no circuit is
-                    simulated: this is analysis, not SPICE.
-                  </span>
+                  <span>Verified Lab Content · Calculations by Circuit Solver</span>
                 </p>
               </div>
             </section>

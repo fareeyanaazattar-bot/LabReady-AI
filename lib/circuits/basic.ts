@@ -848,7 +848,7 @@ export const BASIC_CIRCUITS: readonly Circuit[] = [
       note: "Unloaded output. The ratio, the divider current and the power in each resistor are all shown.",
     },
     contentNotes: [
-      "The loaded-divider case is described in words but not computed: it needs a load resistance as a fourth input, which the calculator module already models separately if required.",
+      "The loaded-divider case is described but not computed here: it needs a load resistance as an additional input, replacing R₂ with R₂ ∥ R_L.",
     ],
   },
 

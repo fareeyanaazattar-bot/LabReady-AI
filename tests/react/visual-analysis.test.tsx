@@ -83,13 +83,13 @@ describe("visual analysis panel", () => {
     expect(html).not.toContain('checked=""');
   });
 
-  it("says how many photographs would be sent and that recordings are not", () => {
+  it("says how many photographs and recordings are available", () => {
     const html = renderToStaticMarkup(
       <VisualAnalysisPanel setup={setup()} evidence={[photo("a"), photo("b"), video("c")]} />,
     );
 
     expect(html).toContain("Photographs to send:");
-    expect(html).toContain("Recordings (not analysed):");
+    expect(html).toContain("Video recordings:");
     expect(html).toContain("Representative video frames are sampled locally");
     expect(html).toContain("original recording is never uploaded");
   });
@@ -101,8 +101,8 @@ describe("visual analysis panel", () => {
 
     expect(html).toContain('type="checkbox"');
     expect(html).not.toMatch(/type="checkbox"[^>]*disabled/);
-    expect(html).toContain("Attach at least one photograph before submitting");
-    expect(html).toContain("Videos are preserved locally but are not analysed");
+    expect(html).toContain("Tick the confirmation above to enable submission.");
+    expect(html).toContain("representative frames from the selected video recording");
   });
 
   it("labels the analysis as an interpretation rather than a measurement", () => {
