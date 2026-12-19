@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState } from "react";
 import { ArrowRight, Search } from "lucide-react";
 
 import { CircuitStateProvider } from "@/components/circuits/circuit-state";
@@ -17,7 +17,6 @@ import { recordSummary } from "@/lib/experiments/model";
 import { circuitsForExperiment } from "@/lib/experiments/circuit-links";
 import { useStudentExperiments } from "@/lib/experiments/store";
 import { getCircuit } from "@/lib/circuits";
-import { cn } from "@/lib/utils";
 
 type SearchRecord = {
   id: string;
@@ -33,7 +32,6 @@ export function ExperimentCircuitSearch({
   const student = useStudentExperiments();
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [shownId, setShownId] = useState<string | null>(null);
 
   const records = useMemo<SearchRecord[]>(
     () => [
@@ -64,7 +62,7 @@ export function ExperimentCircuitSearch({
   }, [query, records]);
 
   const selected = records.find((record) => record.id === selectedId);
-  const shown = records.find((record) => record.id === shownId);
+  const shown = selected;
   const shownExperiment =
     shown?.curated ? getExperiment(shown.summary.slug) : undefined;
   const analysis = shownExperiment?.circuitAnalysis;
@@ -76,11 +74,6 @@ export function ExperimentCircuitSearch({
   const circuits = circuitSlugs
     .map((slug) => getCircuit(slug))
     .filter((circuit) => circuit !== undefined);
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (selected) setShownId(selected.id);
-  }
 
   return (
     <section
@@ -101,7 +94,7 @@ export function ExperimentCircuitSearch({
         </p>
       </div>
 
-      <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <div className="flex flex-col gap-3">
         <div className="relative min-w-0 flex-1">
           <label htmlFor="experiment-circuit-search" className="lr-label">
             Experiment name
@@ -117,7 +110,6 @@ export function ExperimentCircuitSearch({
               onChange={(event) => {
                 setQuery(event.target.value);
                 setSelectedId(null);
-                setShownId(null);
               }}
               placeholder="Try “Zener diode” or “rectifier”…"
               className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-ink outline-none placeholder:text-ink-muted"
@@ -140,7 +132,6 @@ export function ExperimentCircuitSearch({
                       onClick={() => {
                         setSelectedId(record.id);
                         setQuery(record.summary.title);
-                        setShownId(null);
                       }}
                       className="flex w-full flex-col gap-0.5 rounded-lg px-3 py-2 text-left transition-colors hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none"
                     >
@@ -161,21 +152,7 @@ export function ExperimentCircuitSearch({
             </ul>
           )}
         </div>
-
-        <button
-          type="submit"
-          disabled={!selected}
-          className={cn(
-            "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-colors",
-            selected
-              ? "bg-accent-solid text-white hover:bg-accent-strong"
-              : "cursor-not-allowed bg-surface-2 text-ink-muted",
-          )}
-        >
-          Show Circuit
-          <ArrowRight aria-hidden="true" className="size-4" />
-        </button>
-      </form>
+      </div>
 
       {shown && (
         <div aria-live="polite" className="flex flex-col gap-4 border-t border-line pt-4">

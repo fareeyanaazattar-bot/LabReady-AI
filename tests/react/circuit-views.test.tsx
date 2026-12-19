@@ -209,7 +209,7 @@ describe("library", () => {
       <ExperimentCircuitSearch experiments={EXPERIMENT_SUMMARIES} />,
     );
     expect(html).toContain("Experiment name");
-    expect(html).toContain("Show Circuit");
+    expect(html).not.toContain("Show Circuit");
     expect(html).toContain("Start with an experiment");
   });
 });
