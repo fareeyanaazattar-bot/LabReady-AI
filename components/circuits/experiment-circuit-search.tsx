@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { ArrowRight, Search } from "lucide-react";
 
-import { CircuitDiagramSearch } from "@/components/circuits/circuit-diagram-search";
 import { CircuitStateProvider } from "@/components/circuits/circuit-state";
 import { CircuitWorkbench } from "@/components/circuits/circuit-workbench";
 import { ExperimentCircuitAnalysisView } from "@/components/circuits/experiment-circuit-analysis";
@@ -193,12 +192,6 @@ export function ExperimentCircuitSearch({
               </p>
             </div>
           )}
-
-          <CircuitDiagramSearch
-            key={shown.id}
-            defaultQuery={shown.summary.title}
-            experimentTitle={shown.summary.title}
-          />
 
           {analysis && shownExperiment ? (
             <article className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface-2 p-3 sm:p-4">

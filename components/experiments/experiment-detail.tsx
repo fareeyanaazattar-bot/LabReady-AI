@@ -16,7 +16,6 @@ import { CircuitStateProvider } from "@/components/circuits/circuit-state";
 import { CircuitWorkbench } from "@/components/circuits/circuit-workbench";
 import { ExperimentCircuitAnalysisView } from "@/components/circuits/experiment-circuit-analysis";
 import { ExperimentVisualizationPanel } from "@/components/circuits/experiment-visualization-panel";
-import { CircuitDiagramSearch } from "@/components/circuits/circuit-diagram-search";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody } from "@/components/ui/card";
 import { validateSourceUrl } from "@/lib/ai/sources";
@@ -132,13 +131,6 @@ export function ExperimentDetail({
   const calculations = isRecord ? (experiment.calculations ?? []) : [];
   const media = isRecord ? (experiment.media ?? []) : [];
   const sources = isRecord ? experiment.sources : [];
-  const circuitSearchTerms = Array.from(
-    new Set([
-      ...experiment.apparatus.slice(0, 3).map((item) => item.name),
-      ...(isRecord ? (experiment.components ?? []).slice(0, 3).map((item) => item.name) : []),
-    ]),
-  );
-  const externalDiagramQuery = [experiment.title, ...circuitSearchTerms.slice(0, 2)].join(" ");
   const contentNotes =
     experiment.contentNotes.length > 0
       ? experiment.contentNotes
@@ -387,13 +379,6 @@ export function ExperimentDetail({
                     </p>
                   </div>
                 )}
-                <CircuitDiagramSearch
-                  key={`${experiment.slug}-external-diagrams`}
-                  defaultQuery={externalDiagramQuery}
-                  experimentTitle={experiment.title}
-                  relatedTerms={circuitSearchTerms}
-                  autoSearch={false}
-                />
                 {media.length > 0 && (
                   <Card>
                     <CardBody className="flex flex-col gap-3 p-3 sm:p-4">

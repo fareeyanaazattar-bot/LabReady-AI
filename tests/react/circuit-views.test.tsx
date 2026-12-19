@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "../support/harness";
 
 import { CircuitDiagram } from "../../components/circuits/circuit-diagram";
-import { CircuitDiagramSearch } from "../../components/circuits/circuit-diagram-search";
 import { CircuitExplainer } from "../../components/circuits/circuit-explainer";
 import { ExperimentCircuitSearch } from "../../components/circuits/experiment-circuit-search";
 import { CircuitLibrary } from "../../components/circuits/circuit-library";
@@ -138,33 +137,6 @@ describe("diagrams", () => {
       <CircuitDiagram slug="not-a-circuit" selectedId={null} onSelect={() => {}} />,
     );
     expect(html).toBe("");
-  });
-
-  it("keeps external diagram search behind Show Circuit on guide pages", () => {
-    const html = plain(render(
-      <CircuitDiagramSearch
-        defaultQuery="Bridge Rectifier"
-        experimentTitle="Bridge Rectifier"
-        relatedTerms={["diode", "AC input"]}
-        autoSearch={false}
-      />,
-    ));
-    expect(html).toContain("Show Circuit");
-    expect(html).toContain("Bridge Rectifier diode");
-    expect(html).toContain("Wikimedia Commons");
-    expect(html).not.toContain("Searching external sources");
-  });
-
-  it("keeps similar references collapsed until a search returns results", () => {
-    const html = plain(render(
-      <CircuitDiagramSearch
-        defaultQuery="Bridge Rectifier circuit"
-        experimentTitle="Bridge Rectifier"
-        autoSearch={false}
-      />,
-    ));
-    expect(html).toContain("Show Circuit");
-    expect(html).not.toContain("Similar Circuit Diagrams");
   });
 
   it("only draws the current overlay when asked", () => {
