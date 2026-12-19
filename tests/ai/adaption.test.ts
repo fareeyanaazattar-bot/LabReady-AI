@@ -146,6 +146,28 @@ describe("parseResponse", () => {
     expect(parsed.text).toBe("A diode conducts one way.");
   });
 
+  it("reads nested Responses message content when output_text is omitted", () => {
+    const parsed = parseResponse({
+      output: [
+        {
+          type: "message",
+          content: [
+            { type: "output_text", text: "The researched experiment is ready." },
+          ],
+        },
+      ],
+    });
+
+    expect(parsed.text).toBe("The researched experiment is ready.");
+  });
+
+  it("reads compatible plain and chat-completions response text", () => {
+    expect(parseResponse({ text: "plain response" }).text).toBe("plain response");
+    expect(parseResponse({ choices: [{ message: { content: "chat response" } }] }).text).toBe(
+      "chat response",
+    );
+  });
+
   it("reads usage including the reported cost", () => {
     const parsed = parseResponse({
       output_text: "ok",

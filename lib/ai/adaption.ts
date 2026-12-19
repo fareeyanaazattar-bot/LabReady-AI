@@ -148,6 +148,50 @@ function asNumber(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
+function textFromContent(value: unknown): string[] {
+  if (typeof value === "string") return [value];
+  if (!Array.isArray(value)) return [];
+
+  return value.flatMap((part) => {
+    const record = asRecord(part);
+    if (!record) return [];
+    if (typeof record.text === "string") return [record.text];
+    if (typeof record.output_text === "string") return [record.output_text];
+    return [];
+  });
+}
+
+/**
+ * Extract visible assistant text when a gateway omits the convenience
+ * `output_text` field. The documented Responses shape stores it on message
+ * content parts, while compatible gateways may return a chat-completions-like
+ * message or a plain `text`/`answer` field.
+ */
+function responseText(root: Record<string, unknown> | null, output: unknown[]): string {
+  const direct = [root?.output_text, root?.text, root?.answer]
+    .find((value) => typeof value === "string" && value.trim().length > 0);
+  if (typeof direct === "string") return direct.trim();
+
+  const responseParts = output.flatMap((item) => {
+    const record = asRecord(item);
+    if (!record || record.type === "reasoning") return [];
+    return textFromContent(record.content);
+  });
+  if (responseParts.length > 0) return responseParts.join("\n").trim();
+
+  const message = asRecord(root?.message);
+  const messageText = textFromContent(message?.content);
+  if (messageText.length > 0) return messageText.join("\n").trim();
+
+  const choices = asArray(root?.choices);
+  const choiceParts = choices.flatMap((choice) => {
+    const record = asRecord(choice);
+    const choiceMessage = asRecord(record?.message);
+    return textFromContent(choiceMessage?.content);
+  });
+  return choiceParts.join("\n").trim();
+}
+
 /**
  * Pull citations out of the response.
  *
@@ -193,7 +237,7 @@ export function parseResponse(payload: unknown): ParsedResponse {
   const root = asRecord(payload);
   const output = asArray(root?.output);
 
-  const text = asString(root?.output_text).trim();
+  const text = responseText(root, output);
   const usage = asRecord(root?.usage);
   const incomplete = asRecord(root?.incomplete_details);
   const annotations = annotationsOf(output);
