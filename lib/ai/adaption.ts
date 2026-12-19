@@ -328,7 +328,9 @@ export function errorFromStatus(status: number, detail?: string): AiError {
 
 /** How long a call may take before it is abandoned. */
 export const REQUEST_TIMEOUT_MS = 45_000;
-export const RESEARCH_TIMEOUT_MS = 58_000;
+// Keep this below the route's 180-second Vercel maxDuration so a slow provider
+// produces a useful 504 response instead of the platform terminating the call.
+export const RESEARCH_TIMEOUT_MS = 150_000;
 
 /**
  * Image analysis takes longer than a text turn: the model reads every

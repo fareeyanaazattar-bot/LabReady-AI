@@ -7,6 +7,7 @@ import {
   errorFromStatus,
   notConfiguredError,
   parseResponse,
+  RESEARCH_TIMEOUT_MS,
 } from "@/lib/ai/adaption";
 import { resolveAiConfig } from "@/lib/ai/config";
 
@@ -373,6 +374,10 @@ describe("callResponses without a provider", () => {
 });
 
 describe("callResponses with a stubbed provider", () => {
+  it("keeps research timeout below the Vercel route maximum", () => {
+    expect(RESEARCH_TIMEOUT_MS).toBeLessThan(180_000);
+  });
+
   /** Run `body` with `fetch` replaced, then always restore it. */
   async function withFetch(
     response: () => Response | Promise<Response>,
@@ -467,6 +472,37 @@ describe("callResponses with a stubbed provider", () => {
 
       expect(outcome.ok).toBe(false);
       if (!outcome.ok) expect(outcome.error.code).toBe("network");
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  it("returns a useful timeout error when the provider is too slow", async () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = (async (_input, init) => {
+      const signal = init?.signal;
+      return await new Promise<Response>((_resolve, reject) => {
+        const timeout = () => {
+          const error = new Error("provider timeout");
+          error.name = "TimeoutError";
+          reject(error);
+        };
+        if (signal?.aborted) timeout();
+        else signal?.addEventListener("abort", timeout, { once: true });
+      });
+    }) as typeof fetch;
+
+    try {
+      const outcome = await callResponses({ model: "m" }, CONFIGURED, "key", {
+        timeoutMs: 5,
+      });
+
+      expect(outcome.ok).toBe(false);
+      if (!outcome.ok) {
+        expect(outcome.error.code).toBe("timeout");
+        expect(outcome.error.status).toBe(504);
+        expect(outcome.error.message).toContain("did not answer in time");
+      }
     } finally {
       globalThis.fetch = original;
     }

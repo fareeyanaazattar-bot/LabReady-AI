@@ -11,9 +11,10 @@ import { researchToResult, type RawResearch } from "@/lib/ai/research";
 import { CIRCUITS } from "@/lib/circuits";
 
 // Research includes a hosted web-search step and can take longer than a normal
-// assistant turn. Leave a small response window before the platform limit so a
-// slow provider becomes a structured timeout instead of a dropped connection.
-export const maxDuration = 60;
+// assistant turn. The Vercel deployment uses Fluid Compute, whose configured
+// limit for this route is three minutes; the provider call has its own shorter
+// timeout so the route can return a structured error before that limit.
+export const maxDuration = 180;
 
 /**
  * Research one engineering experiment from the public web.
